@@ -318,6 +318,10 @@
     var calibSamples = [];
     var CALIB_SAMPLE_COUNT = 6; // Nombre d'échantillons stables (~100ms) pour fixer le niveau 0
 
+    /* Lissage et filtre passe-bas pour haute précision gyroscopique */
+    var gyroFilteredX = 0;
+    var gyroFilteredY = 0;
+
     var inputX = 0;
     var inputY = 0;
     var screenInputX = 0;
@@ -453,7 +457,9 @@
 
       if (!aRecuGyro) {
         aRecuGyro = true;
-        activerModeGyro();
+        if (modeActif === 'gyro') {
+          activerModeGyro();
+        }
       }
 
       rawGamma = ev.gamma;
@@ -470,8 +476,10 @@
     function activerModeGyro() {
       modeActif = 'gyro';
       joystickZone.hidden = true;
+      if (btnCalibGyro) btnCalibGyro.style.display = '';
       sensorLabelEl.textContent = '🧭 Gyroscope actif (inclinez le mobile)';
       btnToggleMode.textContent = '🕹️ Joystick';
+      btnToggleMode.title = 'Basculer vers le mode Joystick';
       btnToggleMode.style.display = '';
       if (jeuDemarre && calibEffectuee) {
         statusEl.textContent = 'Inclinez votre appareil pour diriger la bille dans le labyrinthe.';
@@ -482,8 +490,11 @@
     function activerModeJoystick() {
       modeActif = 'joystick';
       joystickZone.hidden = false;
+      if (btnCalibGyro) btnCalibGyro.style.display = 'none';
       sensorLabelEl.textContent = '🕹️ Joystick tactile actif';
       btnToggleMode.textContent = '🧭 Gyroscope';
+      btnToggleMode.title = 'Basculer vers le mode Gyroscope';
+      btnToggleMode.style.display = '';
       if (jeuDemarre) {
         statusEl.textContent = 'Utilisez le joystick tactile (ou les flèches du clavier) pour manœuvrer.';
         statusEl.className = 'laby-status is-warning';
@@ -590,19 +601,25 @@
 
     /* ================= JOYSTICK TACTILE ================= */
     function handleJoyStart(e) {
-      if (modeActif !== 'joystick') return;
-      var point = e.touches ? e.touches[0] : e;
+      if (modeActif !== 'joystick') {
+        activerModeJoystick();
+      }
+      var point = (e.touches && e.touches.length) ? e.touches[0] : e;
       var rect = joyBase.getBoundingClientRect();
       joyCenterX = rect.left + rect.width / 2;
       joyCenterY = rect.top + rect.height / 2;
       joyDragging = true;
+      if (joyStick) joyStick.style.transition = 'none';
+      if (joyBase.setPointerCapture && e.pointerId != null) {
+        try { joyBase.setPointerCapture(e.pointerId); } catch (_) {}
+      }
       handleJoyMove(e);
       if (e.cancelable) e.preventDefault();
     }
 
     function handleJoyMove(e) {
       if (!joyDragging) return;
-      var point = e.touches ? e.touches[0] : e;
+      var point = (e.touches && e.touches.length) ? e.touches[0] : e;
       var dx = point.clientX - joyCenterX;
       var dy = point.clientY - joyCenterY;
       var dist = Math.hypot(dx, dy);
@@ -612,24 +629,46 @@
       }
       joyX = dx / JOY_MAX_RADIUS;
       joyY = dy / JOY_MAX_RADIUS;
-      joyStick.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+      if (joyStick) {
+        joyStick.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+      }
       if (e.cancelable) e.preventDefault();
     }
 
-    function handleJoyEnd() {
+    function handleJoyEnd(e) {
       if (!joyDragging) return;
       joyDragging = false;
       joyX = 0;
       joyY = 0;
-      joyStick.style.transform = 'translate(0px, 0px)';
+      if (joyBase.releasePointerCapture && e && e.pointerId != null) {
+        try { joyBase.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (joyStick) {
+        joyStick.style.transition = 'transform 0.14s ease-out';
+        joyStick.style.transform = 'translate(0px, 0px)';
+      }
     }
 
     joyBase.addEventListener('pointerdown', handleJoyStart);
+    joyBase.addEventListener('pointermove', handleJoyMove);
+    joyBase.addEventListener('pointerup', handleJoyEnd);
+    joyBase.addEventListener('pointercancel', handleJoyEnd);
+
     window.addEventListener('pointermove', handleJoyMove);
     window.addEventListener('pointerup', handleJoyEnd);
     window.addEventListener('pointercancel', handleJoyEnd);
 
-    window.addEventListener('keydown', function (e) { keysDown[e.key] = true; });
+    joyBase.addEventListener('touchstart', handleJoyStart, { passive: false });
+    window.addEventListener('touchmove', handleJoyMove, { passive: false });
+    window.addEventListener('touchend', handleJoyEnd, { passive: false });
+    window.addEventListener('touchcancel', handleJoyEnd, { passive: false });
+
+    window.addEventListener('keydown', function (e) {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'q', 'd', 'z', 's', 'a', 'w'].indexOf(e.key) !== -1) {
+        if (modeActif !== 'joystick') activerModeJoystick();
+      }
+      keysDown[e.key] = true;
+    });
     window.addEventListener('keyup', function (e) { keysDown[e.key] = false; });
 
     /* ================= RÉSOLUTION DES COLLISIONS ================= */
@@ -676,11 +715,12 @@
       }
 
       // 2. Paroi du Cœur central (rInner)
-      // Ouverte uniquement sur le secteur GOAL_SECTOR (brèche unique)
-      var secteurActuel = Math.floor(angle / SECTOR_ANGLE);
-      var accesCoeur = (secteurActuel === GOAL_SECTOR);
+      // Ouverte uniquement sur le secteur GOAL_SECTOR (brèche unique d'accès)
+      var aGoalStart = GOAL_SECTOR * SECTOR_ANGLE;
+      var aGoalEnd = (GOAL_SECTOR + 1) * SECTOR_ANGLE;
+      var dansBrecheCoeur = (angle >= aGoalStart && angle <= aGoalEnd);
 
-      if (!accesCoeur && distCenter < rInner + rBall + wallHalfThick) {
+      if (!dansBrecheCoeur && distCenter >= rInner - wallHalfThick && distCenter < rInner + rBall + wallHalfThick) {
         var penIn = (rInner + rBall + wallHalfThick) - distCenter;
         var nxIn = dx / (distCenter || 1);
         var nyIn = dy / (distCenter || 1);
@@ -688,9 +728,59 @@
         ballY += nyIn * penIn;
         var vRadialIn = ballVx * nxIn + ballVy * nyIn;
         if (vRadialIn < 0) {
-          ballVx -= 1.35 * vRadialIn * nxIn;
-          ballVy -= 1.35 * vRadialIn * nyIn;
+          ballVx -= 1.25 * vRadialIn * nxIn;
+          ballVy -= 1.25 * vRadialIn * nyIn;
           enregistrerImpact(-vRadialIn);
+        }
+        dx = ballX - center;
+        dy = ballY - center;
+        distCenter = Math.hypot(dx, dy);
+        angle = angleNormalise(Math.atan2(dy, dx));
+      } else if (distCenter < rInner) {
+        // La bille est entrée dans le Cœur central : elle ne subit plus aucune
+        // poussée centrifuge vers l'extérieur ; elle glisse avec une fluidité totale.
+        var pullForce = 150 * subDt;
+        ballVx -= (dx / (distCenter || 1)) * pullForce;
+        ballVy -= (dy / (distCenter || 1)) * pullForce;
+        ballVx *= Math.pow(0.96, subDt * 60);
+        ballVy *= Math.pow(0.96, subDt * 60);
+      }
+
+      // Coins arrondis de la brèche du cœur à rInner (glissement sans à-coups)
+      var seuilCoin = rBall + wallHalfThick;
+      var c1x = center + rInner * Math.cos(aGoalStart);
+      var c1y = center + rInner * Math.sin(aGoalStart);
+      var dc1 = Math.hypot(ballX - c1x, ballY - c1y);
+      if (dc1 < seuilCoin && dc1 > 0.001) {
+        var penC1 = seuilCoin - dc1;
+        var nC1x = (ballX - c1x) / dc1;
+        var nC1y = (ballY - c1y) / dc1;
+        ballX += nC1x * penC1;
+        ballY += nC1y * penC1;
+        var vC1 = ballVx * nC1x + ballVy * nC1y;
+        if (vC1 < 0) {
+          ballVx -= 1.2 * vC1 * nC1x;
+          ballVy -= 1.2 * vC1 * nC1y;
+        }
+        dx = ballX - center;
+        dy = ballY - center;
+        distCenter = Math.hypot(dx, dy);
+        angle = angleNormalise(Math.atan2(dy, dx));
+      }
+
+      var c2x = center + rInner * Math.cos(aGoalEnd);
+      var c2y = center + rInner * Math.sin(aGoalEnd);
+      var dc2 = Math.hypot(ballX - c2x, ballY - c2y);
+      if (dc2 < seuilCoin && dc2 > 0.001) {
+        var penC2 = seuilCoin - dc2;
+        var nC2x = (ballX - c2x) / dc2;
+        var nC2y = (ballY - c2y) / dc2;
+        ballX += nC2x * penC2;
+        ballY += nC2y * penC2;
+        var vC2 = ballVx * nC2x + ballVy * nC2y;
+        if (vC2 < 0) {
+          ballVx -= 1.2 * vC2 * nC2x;
+          ballVy -= 1.2 * vC2 * nC2y;
         }
         dx = ballX - center;
         dy = ballY - center;
@@ -816,45 +906,60 @@
     function updatePhysics(dt) {
       if (estTermine) return;
 
-      // Pendant la phase de calibrage initiale (quelques centièmes de seconde), la bille reste immobile
-      if (calibrant || !calibEffectuee) {
-        screenInputX = 0;
-        screenInputY = 0;
-        inputX = 0;
-        inputY = 0;
-      } else if (modeActif === 'gyro') {
-        // Calcul des écarts par rapport au niveau 0 calibré
-        var dGamma = rawGamma - calibGamma;
-        var dBeta = rawBeta - calibBeta;
-
-        // Zone morte fine (1.0°) pour éviter les micro-tremblements au repos
-        if (Math.abs(dGamma) < 1.0) dGamma = 0;
-        else dGamma = (dGamma > 0 ? dGamma - 1.0 : dGamma + 1.0);
-
-        if (Math.abs(dBeta) < 1.0) dBeta = 0;
-        else dBeta = (dBeta > 0 ? dBeta - 1.0 : dBeta + 1.0);
-
-        var rawX = Math.max(-1, Math.min(1, dGamma / 18));
-        var rawY = Math.max(-1, Math.min(1, dBeta / 18));
-
-        // Compensation stricte de rotation d'écran si l'appareil bascule
-        var angleDeg = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-        if (angleDeg !== 0) {
-          var rad = -angleDeg * (Math.PI / 180);
-          screenInputX = rawX * Math.cos(rad) - rawY * Math.sin(rad);
-          screenInputY = rawX * Math.sin(rad) + rawY * Math.cos(rad);
+      // 1. Détermination du vecteur d'inclinaison selon le mode actif
+      if (modeActif === 'gyro') {
+        // Pendant la phase de calibrage initiale (quelques centièmes de seconde), la bille reste immobile
+        if (calibrant || !calibEffectuee) {
+          screenInputX = 0;
+          screenInputY = 0;
+          inputX = 0;
+          inputY = 0;
         } else {
-          screenInputX = rawX;
-          screenInputY = rawY;
-        }
+          // Calcul des écarts par rapport au niveau 0 calibré
+          var dGamma = rawGamma - calibGamma;
+          var dBeta = rawBeta - calibBeta;
 
-        // Projection de la gravité dans le repère orienté du labyrinthe (rotation inverse)
-        var rotRad = -currentMazeRotation;
-        var cosRot = Math.cos(rotRad);
-        var sinRot = Math.sin(rotRad);
-        inputX = screenInputX * cosRot - screenInputY * sinRot;
-        inputY = screenInputX * sinRot + screenInputY * cosRot;
+          // Zone morte fine (0.30°) pour supprimer le bruit capteur sans altérer la réactivité
+          var DEADZONE = 0.30;
+          if (Math.abs(dGamma) < DEADZONE) dGamma = 0;
+          else dGamma = (dGamma > 0 ? dGamma - DEADZONE : dGamma + DEADZONE);
+
+          if (Math.abs(dBeta) < DEADZONE) dBeta = 0;
+          else dBeta = (dBeta > 0 ? dBeta - DEADZONE : dBeta + DEADZONE);
+
+          // Plage de manœuvre fluide (14.0°) avec réponse progressive haute précision
+          var MAX_ANGLE = 14.0;
+          var normX = Math.max(-1, Math.min(1, dGamma / MAX_ANGLE));
+          var normY = Math.max(-1, Math.min(1, dBeta / MAX_ANGLE));
+
+          var progX = Math.sign(normX) * Math.pow(Math.abs(normX), 1.15);
+          var progY = Math.sign(normY) * Math.pow(Math.abs(normY), 1.15);
+
+          // Filtrage passe-bas exponentiel (EMA) pour un glissement soyeux et précis
+          var GYRO_SMOOTH = 0.38;
+          gyroFilteredX += (progX - gyroFilteredX) * GYRO_SMOOTH;
+          gyroFilteredY += (progY - gyroFilteredY) * GYRO_SMOOTH;
+
+          // Compensation stricte de rotation d'écran si l'appareil bascule
+          var angleDeg = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+          if (angleDeg !== 0) {
+            var rad = -angleDeg * (Math.PI / 180);
+            screenInputX = gyroFilteredX * Math.cos(rad) - gyroFilteredY * Math.sin(rad);
+            screenInputY = gyroFilteredX * Math.sin(rad) + gyroFilteredY * Math.cos(rad);
+          } else {
+            screenInputX = gyroFilteredX;
+            screenInputY = gyroFilteredY;
+          }
+
+          // Projection de la gravité dans le repère orienté du labyrinthe (rotation inverse)
+          var rotRad = -currentMazeRotation;
+          var cosRot = Math.cos(rotRad);
+          var sinRot = Math.sin(rotRad);
+          inputX = screenInputX * cosRot - screenInputY * sinRot;
+          inputY = screenInputX * sinRot + screenInputY * cosRot;
+        }
       } else {
+        // Mode joystick tactile actif : réponse immédiate et autonome
         var jX = joyX;
         var jY = joyY;
 
@@ -884,6 +989,9 @@
       var ay = inputY * GRAVITE;
 
       var frottement = Math.pow(0.975, dt * 60);
+      if (Math.hypot(inputX, inputY) < 0.04) {
+        frottement = Math.pow(0.93, dt * 60);
+      }
 
       var SUBSTEPS = 4;
       var subDt = dt / SUBSTEPS;
@@ -946,7 +1054,7 @@
       }
 
       // Détection de victoire (franchissement de la brèche vers le Cœur)
-      if (dCenter < rInner * 0.75) {
+      if (dCenter < rInner * 0.82) {
         declencherVictoire();
       }
     }
