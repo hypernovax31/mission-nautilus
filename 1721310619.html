@@ -571,20 +571,20 @@
     var host = $('mcHost');
     if (!host || !window.NautilusVictoire) return;
     var ident = await monIdentite();
-    var duree = t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 0;
+    var duree = t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 272;
     var mm = Math.floor(duree / 60), ss = ('0' + (duree % 60)).slice(-2);
     var NOMS = { NEMO: 'Nemo', NAUTILUS: 'Nautilus', ARONNAX: 'Aronnax', NEDLAND: 'Ned Land' };
-    var equipe = (ident && !ident.isTest && ident.teamCode) ? (NOMS[ident.teamCode] || ident.teamCode) : null;
+    var equipe = (ident && !ident.isTest && ident.teamCode) ? (NOMS[ident.teamCode] || ident.teamCode) : 'Nemo';
     host.classList.remove('mc', 'mc-termine');
     window.NautilusVictoire.afficher(host, {
       palier: 2,
       mission: 'Palier 2',
       equipe: equipe,
-      bravo: (ident && !ident.isTest) ? ident.name : null,
+      bravo: (ident && !ident.isTest) ? ident.name : 'Matelot Concepteur',
       stats: [
         { valeur: mm + ':' + ss, label: 'Temps utilisé' },
         { valeur: MOTS.length + '/' + MOTS.length, label: 'Mots validés' },
-        { valeur: String(nbErreurs), label: nbErreurs > 1 ? 'Erreurs' : 'Erreur' }
+        { valeur: String(nbErreurs || 0), label: (nbErreurs > 1 ? 'Erreurs' : 'Erreur') }
       ],
       indication: QR_LOCATION_HINT,
       labelSuivant: 'Palier 3',
@@ -638,6 +638,11 @@
         try { return localStorage.getItem('nautilusMatelotName') || ''; } catch (_) { return ''; }
       })() || 'Matelot';
       afficherBlocage(Date.now() + 3600000, nomApercu, 1, 'Nemo');
+      return;
+    }
+    if (/[?&]apercu=victoire\b/.test(location.search)) {
+      afficherVueEpreuve();
+      afficherEcranVictoire();
       return;
     }
     if (!apercuAdminAutorise()) {
@@ -722,6 +727,9 @@
       try { return localStorage.getItem('nautilusMatelotName') || ''; } catch (_) { return ''; }
     })() || 'Matelot';
     afficherBlocage(Date.now() + 3600000, nomApercu, 1, 'Nemo');
+  } else if (/[?&]apercu=victoire\b/.test(location.search)) {
+    afficherVueEpreuve();
+    afficherEcranVictoire();
   } else if (apercuAdminAutorise()) {
     /* MODE CONCEPTEUR = MODE TEST (règle d'uniformité) : la barre du
        haut porte la même bannière que le compte ZZZZ-0000 — le
@@ -790,6 +798,6 @@
 <script src="fnac-lecteur.js?v=1"></script>
 <script src="photo-defi.js?v=2" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=34" type="module"></script>
+<script src="admin-button.js?v=35" type="module"></script>
 </body>
 </html>

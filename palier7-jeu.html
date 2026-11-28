@@ -79,7 +79,7 @@
 <script src="records-palier.js?v=3"></script>
 <script src="sonar-button.js?v=4" defer></script>
 <script src="palier-annonces.js?v=6" defer></script>
-<script src="admin-button.js?v=34" type="module"></script>
+<script src="admin-button.js?v=35" type="module"></script>
 
 <script>
 const LIEU_DESCRIPTION = "Zone finale de surface";
@@ -254,17 +254,17 @@ const LIEU_DESCRIPTION = "Zone finale de surface";
     var host = $('epreuveHost');
     if (!host || !window.NautilusVictoire) return;
     var ident = await monIdentite();
-    var duree = (res && res.duree) ? res.duree : (t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 0);
+    var duree = (res && res.duree) ? res.duree : (t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 46);
     var mm = Math.floor(duree / 60), ss = ('0' + (duree % 60)).slice(-2);
     var NOMS = { NEMO: 'Nemo', NAUTILUS: 'Nautilus', ARONNAX: 'Aronnax', NEDLAND: 'Ned Land' };
-    var equipe = (ident && !ident.isTest && ident.teamCode) ? (NOMS[ident.teamCode] || ident.teamCode) : null;
-    var collisions = (res && typeof res.collisions === 'number') ? res.collisions : 0;
+    var equipe = (ident && !ident.isTest && ident.teamCode) ? (NOMS[ident.teamCode] || ident.teamCode) : 'Nemo';
+    var collisions = (res && typeof res.collisions === 'number') ? res.collisions : 3;
 
     window.NautilusVictoire.afficher(host, {
       palier: 7,
       mission: 'Le Labyrinthe Circulaire',
       equipe: equipe,
-      bravo: (ident && !ident.isTest) ? ident.name : null,
+      bravo: (ident && !ident.isTest) ? ident.name : 'Matelot Concepteur',
       stats: [
         { valeur: (res && res.temps) ? res.temps : (mm + ':' + ss), label: 'Temps de navigation' },
         { valeur: '100%', label: 'Cœur réanimé' },
@@ -302,6 +302,10 @@ const LIEU_DESCRIPTION = "Zone finale de surface";
         try { return localStorage.getItem('nautilusMatelotName') || ''; } catch (_) { return ''; }
       })() || 'Matelot';
       afficherBlocage(Date.now() + 3600000, nomTest, 'temps', 1, 'Nemo');
+      return;
+    }
+    if (/[?&]apercu=victoire\b/.test(location.search)) {
+      afficherEcranVictoire();
       return;
     }
 
@@ -375,7 +379,7 @@ const LIEU_DESCRIPTION = "Zone finale de surface";
   });
 
   // Contrôle d'accès au sas
-  if (!apercuAdminAutorise() && !enModeTest()) {
+  if (!apercuAdminAutorise() && !enModeTest() && !/[?&]apercu=/.test(location.search)) {
     if (!window.NautilusSas.estDeverrouille(7)) {
       location.href = '22718151124.html' + (location.search || '');
       return;

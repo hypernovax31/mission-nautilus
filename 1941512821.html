@@ -383,19 +383,20 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
     var host = $('epreuveHost');
     if (!host || !window.NautilusVictoire) return;
     var ident = await monIdentite();
-    var duree = t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 0;
+    var duree = t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 250;
     var mm = Math.floor(duree / 60), ss = ('0' + (duree % 60)).slice(-2);
     var NOMS = { NEMO: 'Nemo', NAUTILUS: 'Nautilus', ARONNAX: 'Aronnax', NEDLAND: 'Ned Land' };
-    var equipe = (ident && !ident.isTest && ident.teamCode) ? (NOMS[ident.teamCode] || ident.teamCode) : null;
+    var equipe = (ident && !ident.isTest && ident.teamCode) ? (NOMS[ident.teamCode] || ident.teamCode) : 'Nemo';
+    var tirs = (res && res.tirsTotaux) ? res.tirsTotaux : 14;
     window.NautilusVictoire.afficher(host, {
       palier: 4,
       mission: 'Palier 4',
       equipe: equipe,
-      bravo: (ident && !ident.isTest) ? ident.name : null,
+      bravo: (ident && !ident.isTest) ? ident.name : 'Matelot Concepteur',
       stats: [
         { valeur: mm + ':' + ss, label: 'Temps utilisé' },
         { valeur: '4/4', label: 'Cibles neutralisées' },
-        { valeur: (res && res.tirsTotaux ? res.tirsTotaux : '—') + ' tirs', label: 'Torpilles lancées' }
+        { valeur: tirs + ' tirs', label: 'Torpilles lancées' }
       ],
       indication: LIEU_DESCRIPTION,
       labelSuivant: 'Palier 5',
@@ -437,6 +438,11 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
         try { return localStorage.getItem('nautilusMatelotName') || ''; } catch (_) { return ''; }
       })() || 'Matelot';
       afficherBlocage(Date.now() + 3600000, nomApercu, '3_erreurs', 1, 'Nemo');
+      return;
+    }
+    if (/[?&]apercu=victoire\b/.test(location.search)) {
+      afficherVueEpreuve();
+      afficherEcranVictoire();
       return;
     }
     var ident = null;
@@ -550,6 +556,9 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
       try { return localStorage.getItem('nautilusMatelotName') || ''; } catch (_) { return ''; }
     })() || 'Matelot';
     afficherBlocage(Date.now() + 3600000, nomApercu, '3_erreurs', 1, 'Nemo');
+  } else if (/[?&]apercu=victoire\b/.test(location.search)) {
+    afficherVueEpreuve();
+    afficherEcranVictoire();
   } else if (apercuAdminAutorise()) {
     var banniereModeTest = function () {
       if ($('topTeam')) $('topTeam').textContent = '🧪 Mode test — aucun équipage';
@@ -595,6 +604,6 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
 <script src="fnac-lecteur.js?v=1"></script>
 <script src="photo-defi.js?v=6" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=34" type="module"></script>
+<script src="admin-button.js?v=35" type="module"></script>
 </body>
 </html>

@@ -1297,7 +1297,7 @@ window.Nautilus = {
       const params = new URLSearchParams(location.search);
       const mode = String(params.get('apercu') || '').toLowerCase();
       if (!mode) return null;
-      if (mode === 'defaite' || mode === 'blocage' || String(params.get('k') || '') === apercuAdminCleAttendue()) return mode;
+      if (mode === 'defaite' || mode === 'blocage' || mode === 'victoire' || String(params.get('k') || '') === apercuAdminCleAttendue()) return mode;
       return null;
     } catch (e) { return null; }
   }
@@ -3374,6 +3374,6 @@ window.Nautilus = {
 <script src="fnac-lecteur.js?v=1"></script>
 <script src="photo-defi.js?v=2" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=34" type="module"></script>
+<script src="admin-button.js?v=35" type="module"></script>
 </body>
 </html>

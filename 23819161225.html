@@ -219,11 +219,54 @@ const ZONE_RECHERCHE_HINT = "Zone finale de surface";
     }
   });
 
+  function afficherBlocage(jusqua, nom, hours, equipe) {
+    afficherVueEpreuve();
+    var host = $('finalHost');
+    if (host && window.NautilusDefaite) {
+      window.NautilusDefaite.afficher(host, {
+        palier: 8,
+        motif: 'erreurs',
+        details: 'Écoutille bloquée',
+        nom: nom || 'Matelot',
+        hours: hours || 1,
+        jusqua: jusqua || (Date.now() + 3600000),
+        equipe: equipe || 'Nemo'
+      });
+    }
+  }
+
+  function afficherEcranVictoire() {
+    afficherVueEpreuve();
+    var host = $('finalHost');
+    if (!host || !window.NautilusVictoire) return;
+    window.NautilusVictoire.afficher(host, {
+      palier: 8,
+      mission: 'Sas Final — Surface',
+      equipe: 'Nemo',
+      bravo: 'Matelot Concepteur',
+      stats: [
+        { valeur: '00:30', label: 'Temps d’émergence' },
+        { valeur: '8/8', label: 'Paliers accomplis' },
+        { valeur: '100%', label: 'Nautilus sauvé' }
+      ],
+      indication: 'Félicitations matelots ! Vous avez ramené le Nautilus à la surface.',
+      labelSuivant: 'Classement Général',
+      urlSuivante: 'classement.html'
+    });
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     $('backBtn')?.addEventListener('click', function () {
       location.href = 'index.html?ecoutille=0';
     });
-    if (apercuAdminAutorise()) {
+    if (/[?&]apercu=(?:defaite|blocage)\b/.test(location.search) || /[?&]test=defaite\b/.test(location.search)) {
+      var nomApercu = (function () {
+        try { return localStorage.getItem('nautilusMatelotName') || ''; } catch (_) { return ''; }
+      })() || 'Matelot';
+      afficherBlocage(Date.now() + 3600000, nomApercu, 1, 'Nemo');
+    } else if (/[?&]apercu=victoire\b/.test(location.search)) {
+      afficherEcranVictoire();
+    } else if (apercuAdminAutorise() || /[?&]apercu=jeu\b/.test(location.search)) {
       afficherVueEpreuve();
     } else {
       afficherVueScellee();
@@ -240,6 +283,6 @@ const ZONE_RECHERCHE_HINT = "Zone finale de surface";
 <script src="fnac-lecteur.js?v=1"></script>
 <script src="photo-defi.js?v=6" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=34" type="module"></script>
+<script src="admin-button.js?v=35" type="module"></script>
 </body>
 </html>
