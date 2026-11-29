@@ -34,7 +34,10 @@
   </script>
   <style>
     html.sas-skip-flash #gateHero { display: none !important; }
-    html.sas-skip-flash #briefCard { display: block !important; }
+    /* :not([style]) : la règle ne vaut que AVANT le premier pilotage des
+       vues par le script (montrerCarte pose un style inline). Sinon le
+       !important gardait #briefCard visible sous le mini-jeu. */
+    html.sas-skip-flash #briefCard:not([style]) { display: block !important; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
 </head>
@@ -516,6 +519,16 @@ const ZONE_RECHERCHE_HINT = "Rayon Photo & Drone";
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { try { window.scrollTo(0, 0); } catch (_) {} }
   }
+
+  /* FIN DE L'ANTI-FLASH : la classe `sas-skip-flash` posée dans le <head>
+     (sas déjà ouvert ou aperçu : #briefCard forcé visible en !important
+     pour éviter le flash de la ZONE SCELLÉE avant que le script tourne)
+     est retirée ici : les vues sont désormais pilotées par style inline.
+     Sans ce retrait, #briefCard restait affiché en !important et se
+     superposait au mini-jeu après « PRENDRE LES COMMANDES » (briefing et
+     épreuve l'un sous l'autre). Même tâche synchrone que le choix de la
+     vue : aucun flash à l'écran. */
+  try { document.documentElement.classList.remove('sas-skip-flash'); } catch (_) {}
 
   window.addEventListener('nautilus:sas-ouvert', function (ev) {
     var source = ev && ev.detail && ev.detail.source;
