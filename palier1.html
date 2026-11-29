@@ -974,7 +974,13 @@ window.Nautilus = {
     timerHandle: null,
     unsubSession: null,
     unsubTeam: null,
-    hintFlashTimeout: null
+    hintFlashTimeout: null,
+    /* Perte « fraîche » dans CETTE page (endedAt de la session perdue) :
+       tant que le blocage personnel s'inscrit en base, son auteur garde
+       l'écran « RETOUR EN SURFACE ». Effacé dès l'écriture terminée — un
+       matelot débloqué entre-temps (admin) bascule aussitôt sur le
+       briefing. Conservé en partie d'essai (le blocage y est expiré d'office). */
+    _perteEnCours: null
   };
   /* Équipages actifs (toutes équipes) : rempli en temps réel par
      l'écoute de la collection `teams`, pour le bloc « Équipage actif ». */
@@ -2037,8 +2043,19 @@ window.Nautilus = {
          echoue voit l'ecran de defaite (il est de toute facon bloque et
          intercepte plus haut). Les autres matelots ne restent pas coinces
          devant : la barre est libre, ils peuvent reprendre le palier. */
+      /* L'AUTEUR ne garde l'écran « RETOUR EN SURFACE » que tant qu'il est
+         réellement en surface : blocage personnel actif, ou inscription de
+         ce blocage encore en cours dans cette page (perte fraîche). Dès que
+         le blocage n'existe plus — libéré par un admin depuis le panneau,
+         levé par un palier franchi, ou simple échéance du délai — il
+         retrouve le briefing du capitaine exactement comme ses camarades :
+         plus AUCUNE trace de blocage ne subsiste sur son écran. Avant, la
+         session restait « perdue » en base et lui resservait l'encart à
+         chaque embarquement, même débloqué. */
       const cestMoi = estAuteurSession(s, me);
-      if (cestMoi) { body.innerHTML = renderLostScreen(s, t); return; }
+      const encoreEnSurface = !!(me && N.isMatelotLocked(t, me.memberKey));
+      const perteFraiche = !!(state._perteEnCours && s.endedAt === state._perteEnCours);
+      if (cestMoi && (encoreEnSurface || perteFraiche)) { body.innerHTML = renderLostScreen(s, t); return; }
       montrerCarte('briefCard', true);
       montrerCarte('gameCard', false);
       montrerCarte('teamCard', true);
@@ -2077,8 +2094,15 @@ window.Nautilus = {
        est libre. C'etait une ligne de plus a lire avant d'arriver a
        l'essentiel.
        Seul subsiste le bandeau utile : celui qui previent qu'un camarade
-       vient d'echouer et que la releve peut y aller. */
-    const banniere = echecPrecedent
+       vient d'echouer et que la releve peut y aller.
+       CE BANDEAU ne s'affiche que si l'auteur de l'échec est ENCORE en
+       surface (blocage personnel actif). Un matelot libéré par un admin,
+       par un palier franchi ou par l'échéance du délai n'est plus
+       « immobilisé » : le mentionner laisserait une trace de blocage. */
+    const auteurEchecEnSurface = !!echecPrecedent && (echecPrecedent.startedByMemberKey
+      ? N.isMatelotLocked(t, echecPrecedent.startedByMemberKey)
+      : true);
+    const banniere = auteurEchecEnSurface
       ? `<div class="status-banner warning">
            🔁 <b>${esc(echecPrecedent.startedByName || 'Un matelot')}</b> est immobilisé. La barre est libre.
          </div>`
@@ -2610,14 +2634,19 @@ window.Nautilus = {
         const finKO = { state: 'lost', errors: newErrors, endReason: 'too_many_errors',
                         lastEvent: 'lost', endedAt: new Date().toISOString() };
         state.session = { ...(state.session || {}), ...finKO };
+        state._perteEnCours = finKO.endedAt;   /* l'écran de défaite reste à son auteur pendant l'inscription du blocage */
         renderGameArea();
 
         (async () => {
-          try {
-            await blockMatelot('morse_too_many_errors');
-            await N.updateSession(state.teamCode, finKO);
-            renderGameArea();
-          } catch (_) {}
+          /* Le marqueur de perte fraîche ne s'efface que lorsque le blocage
+             a réellement été inscrit : ensuite l'écran de défaite tient au
+             seul blocage en base (un admin qui libère le matelot le fait
+             donc disparaître aussitôt, page ouverte ou non). */
+          let inscrit = false;
+          try { await blockMatelot('morse_too_many_errors'); inscrit = true; } catch (_) {}
+          try { await N.updateSession(state.teamCode, finKO); } catch (_) {}
+          if (inscrit && !state.isTest) state._perteEnCours = null;
+          renderGameArea();
         })();
         return;
       } else {
@@ -2649,15 +2678,18 @@ window.Nautilus = {
     const finTemps = { state: 'lost', endReason: 'timeout', lastEvent: 'timeout',
                        endedAt: new Date().toISOString() };
     state.session = { ...(state.session || {}), ...finTemps };
+    state._perteEnCours = finTemps.endedAt;   /* l'écran de défaite reste à son auteur pendant l'inscription du blocage */
     renderGameArea();
 
     (async () => {
-      try {
-        await blockMatelot('morse_timeout');
-        await N.updateSession(state.teamCode, finTemps);
-        N.addActe('temps écoulé', 'danger');
-        renderGameArea();
-      } catch (_) {}
+      /* Même règle que pour les 3 erreurs : le marqueur de perte fraîche ne
+         s'efface qu'une fois le blocage inscrit (voir onWrongAnswer). */
+      let inscrit = false;
+      try { await blockMatelot('morse_timeout'); inscrit = true; } catch (_) {}
+      try { await N.updateSession(state.teamCode, finTemps); } catch (_) {}
+      N.addActe('temps écoulé', 'danger');
+      if (inscrit && !state.isTest) state._perteEnCours = null;
+      renderGameArea();
     })();
   }
 
@@ -3374,6 +3406,6 @@ window.Nautilus = {
 <script src="fnac-lecteur.js?v=1"></script>
 <script src="photo-defi.js?v=2" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=36" type="module"></script>
+<script src="admin-button.js?v=37" type="module"></script>
 </body>
 </html>

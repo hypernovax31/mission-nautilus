@@ -1371,7 +1371,31 @@
       </div>`;
   }
 
-  /* Leve un blocage personnel (un matelot, ou tous si key vaut null). */
+  /* JOURNAL DE BORD : « une fois le matelot libéré, aucune trace de blocage ».
+     Les lignes du journal de l'équipage qui racontent sa remontée en surface
+     (« remonte en surface (N h) », « est en surface jusqu'à … ») sont
+     supprimées de teams/{code}/journal : les journaux ouverts sur les
+     appareils de l'équipage se mettent à jour en direct (onSnapshot).
+     keys = clés matelot libérées ; null = toutes les lignes « surface » de
+     l'équipage (bouton « Libérer tous les matelots »). Une ligne SANS auteur
+     (fiche non résolue au moment de l'écriture) est purgée dans les deux cas :
+     ce sont des lignes techniques jamais affichées, l'objectif est zéro trace. */
+  async function adminPurgerJournalBlocages(teamCode, keys){
+    const snap = await getDocs(collection(db,'teams',teamCode,'journal'));
+    let purgees = 0;
+    for(const j of snap.docs){
+      const d = j.data() || {};
+      if(!/surface/i.test(String(d.text || ''))) continue;
+      if(keys && d.auteur && !keys.includes(memberKey(d.auteur))) continue;
+      await deleteDoc(j.ref).catch(() => {});
+      purgees++;
+    }
+    return purgees;
+  }
+
+  /* Leve un blocage personnel (un matelot, ou tous si key vaut null).
+     Le journal de bord est purgé des lignes « surface » du (des) matelot(s)
+     libéré(s) : déblocage sans aucune trace résiduelle. */
   async function adminUnlockMatelot(teamCode, key){
     if(!isAdminUnlocked()) return;
     try{
@@ -1385,8 +1409,13 @@
         currentTeam = { ...currentTeam, matelotLocks: locks };
         renderGame();
       }
+      /* Purge du journal : non bloquante (le déblocage lui-même est acquis). */
+      let journalNettoye = true;
+      try{ await adminPurgerJournalBlocages(teamCode, key ? [key] : null); }
+      catch(err){ journalNettoye = false; console.warn('adminPurgerJournalBlocages:', err); }
       await renderAdminLocks();
-      endAdminSession(key ? '✅ Matelot libéré · session fermée' : '✅ Tous les matelots libérés · session fermée');
+      endAdminSession((key ? '✅ Matelot libéré' : '✅ Tous les matelots libérés')
+        + (journalNettoye ? ' · journal nettoyé' : '') + ' · session fermée');
     }catch(err){
       console.error('adminUnlockMatelot:', err);
       alert(`❌ Échec : ${err.message || err}`);
