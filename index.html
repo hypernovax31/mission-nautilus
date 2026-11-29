@@ -5797,7 +5797,10 @@ function qrDataUri(text, opts){
         })
       ]);
 
-      /* 6) Session memoire (volatil, JAMAIS localStorage).
+      /* 6) Session : mémoire vive de la page, Code Matelot dans localStorage
+         (l'appareil reste identifié d'une ouverture à l'autre) et mémoire de
+         session (memoireSessionMaj : fiches matelot + équipage, pour
+         réafficher le cockpit immédiatement à la prochaine ouverture).
          On ne relit PAS l'equipe depuis la base : on vient tout juste de
          l'ecrire, on sait donc exactement ce qu'elle contient. Cette
          relecture coutait un aller-retour de plus pour zero information
@@ -5807,6 +5810,7 @@ function qrDataUri(text, opts){
       try{ localStorage.setItem('nautilusMatelotCode', matelotCode); }catch(e){}
       try{ localStorage.setItem('nautilusCurrentTeam', chosen.teamCode); }catch(e){}
       try{ localStorage.setItem('nautilusMatelotName', name || ''); }catch(e){}
+      memoireSessionMaj();
       $('matelotCodeInput').value = '';
       startHeartbeat();
       updateFinalMissionButton();
@@ -6064,52 +6068,175 @@ function qrDataUri(text, opts){
   window.showResumePopup = showResumePopup;
 
   let _joinInProgress = false;
-  async function joinTeam(skipScroll, silentError=false){
-    /* Verrou anti-double-tap : un clic (ou Entrée) pendant la reprise ne
-       relance pas une seconde recherche. */
-    if(_joinInProgress) return;
-    /* Formatage TOLÉRANT : le code est remis en forme (majuscules + tiret
-       automatique) AVANT validation. Même si la saisie n'a pas encore été
-       reformatée par l'événement « input », la reprise fonctionne du
-       premier coup (ex. « abcd1234 » → « ABCD-1234 »). */
-    const codeRaw = formatMatelotCodeInput(($('matelotCodeInput').value || '').trim());
-    $('joinMsg').innerHTML = '';
-    // Champ vide ou format incorrect : alerte popup, comme a l'embarquement.
-    if(!codeRaw){
-      if(!silentError) alert('Le sas reste scellé. Présente ton Code Matelot.');
-      return;
-    }
-    if(!MATELOT_CODE_RE.test(codeRaw)){
-      if(!silentError) alert('Halte-là Matelot ! Ton Code Matelot doit être composé de 4 lettres, '
-        + "d'un tiret, puis de 4 chiffres.\n\nExemple : ABCD-1234");
-      return;
-    }
-    /* Retour visuel immédiat pendant la recherche réseau : le bouton se
-       verrouille et affiche « Reprise… » le temps de l'appel Firestore. */
-    const btn = $('joinBtn');
-    const btnLabel = btn ? btn.textContent : '';
-    if(btn){ btn.disabled = true; btn.textContent = '⏳ Reprise…'; }
-    _joinInProgress = true;
+
+  /* ===== MÉMOIRE DE SESSION DE L'APPAREIL =====
+     RÈGLE : un appareil ayant servi avec un Code Matelot RESTE connecté —
+     même après une remontée (blocage personnel), une erreur, la fermeture
+     de l'app ou un retour à l'accueil. À la réouverture, la page affiche
+     tout de suite l'état « X, matelot de l'équipage Y, reprends la plongée »
+     (pop-up + cockpit) à partir du dernier état connu de l'équipage, puis se
+     resynchronise dès que le réseau répond ; tant qu'il ne répond pas, on
+     réessaie (et à chaque retour de connexion), sans jamais retomber sur la
+     page « anonyme » du formulaire Code Matelot.
+     Le Code Matelot lui-même (nautilusMatelotCode) n'est jamais effacé ;
+     cette mémoire garde en plus une copie des fiches matelot et équipage. */
+  const SESSION_MEMOIRE_CLE = 'nautilusSessionMemoire';
+  function memoireSessionLire(codeAttendu){
+    try{
+      const brut = localStorage.getItem(SESSION_MEMOIRE_CLE);
+      if(!brut) return null;
+      const m = JSON.parse(brut);
+      if(!m || typeof m !== 'object') return null;
+      const code = String(m.code || '').trim().toUpperCase();
+      if(!code) return null;
+      if(codeAttendu && code !== String(codeAttendu).trim().toUpperCase()) return null;
+      if(!m.matelot || typeof m.matelot !== 'object') return null;
+      if(!m.team || typeof m.team !== 'object' || !m.team.teamCode) return null;
+      return m;
+    }catch(e){ return null; }
+  }
+  function memoireSessionEcrire(code, matelot, team){
+    try{
+      /* Un éventuel Timestamp Firestore devient une chaîne ISO : la copie
+         reste utilisable telle quelle après relecture (new Date(...) marche). */
+      const iso = (k, v) => (v && typeof v.toDate === 'function') ? v.toDate().toISOString() : v;
+      localStorage.setItem(SESSION_MEMOIRE_CLE, JSON.stringify({
+        v: 1,
+        code: String(code || '').trim().toUpperCase(),
+        matelot: matelot || null,
+        team: team || null,
+        enregistreLe: new Date().toISOString()
+      }, iso));
+    }catch(e){ /* stockage plein ou interdit : la session reste en mémoire vive */ }
+  }
+  function memoireSessionEffacer(){
+    try{ localStorage.removeItem(SESSION_MEMOIRE_CLE); }catch(e){}
+  }
+  /* Écrit la mémoire à partir de la session courante (reprise, inscription
+     ou compte de test réussis). Ne fait rien sans session. */
+  function memoireSessionMaj(){
+    if(!currentTeam || !currentMatelot) return;
+    let code = currentMatelot.codeMatelot || '';
+    if(!code){ try{ code = localStorage.getItem('nautilusMatelotCode') || ''; }catch(e){} }
+    if(!code) return;
+    memoireSessionEcrire(code, currentMatelot, currentTeam);
+  }
+  /* Restaure immédiatement la session mémorisée : le cockpit s'affiche sans
+     attendre le réseau. Renvoie true si une session a été restaurée. */
+  function restaurerSessionLocale(code){
+    const memoire = memoireSessionLire(code);
+    if(!memoire) return false;
+    currentMatelot = memoire.matelot;
+    currentTeam = memoire.team;
+    try{ localStorage.setItem('nautilusMatelotCode', memoire.code); }catch(e){}
+    try{ localStorage.setItem('nautilusCurrentTeam', memoire.team.teamCode); }catch(e){}
+    try{ localStorage.setItem('nautilusMatelotName', memoire.matelot.name || ''); }catch(e){}
+    renderGame(false);
+    renderEmbarkMissionButton();
+    return true;
+  }
+  /* Bandeau « reconnexion en cours » : la session locale reste affichée, on
+     dit simplement que l'état vient de la mémoire de l'appareil. */
+  function afficherReconnexionEnCours(){
+    const nom = currentMatelot?.isTest ? 'Mode test' : (currentMatelot?.name || 'Matelot');
+    const equipe = currentTeam?.teamName ? ' (équipage <b>' + esc(currentTeam.teamName) + '</b>)' : '';
+    $('joinMsg').innerHTML = '<div class="notice">📡 <b>Reconnexion au Nautilus en cours…</b><br>'
+      + 'Tu restes connecté comme <b>' + esc(nom) + '</b>' + equipe
+      + ' : l’état affiché est le dernier connu de cet appareil ; il se rafraîchit dès que le réseau revient.</div>';
+  }
+
+  /* Resynchronisation réseau : on réessaie la reprise tant que le réseau ne
+     répond pas — 3 s, 8 s, 20 s, 45 s, 90 s, puis toutes les 2 min — et dès
+     que la connexion revient (« online ») ou que la page redevient visible.
+     S'arrête à la première réussite, ou si le matelot n'existe plus en base
+     (reset admin : on ne garde pas de session fantôme). */
+  let _resync = null;
+  const RESYNC_DELAIS = [3000, 8000, 20000, 45000, 90000];
+  function stopResync(){
+    if(!_resync) return;
+    _resync.actif = false;
+    clearTimeout(_resync.timer);
+    if(_resync.cleanup) _resync.cleanup();
+    _resync = null;
+  }
+  function planifierResync(code, sessionLocale){
+    stopResync();
+    const etat = { code: String(code).trim().toUpperCase(), actif: true, tentative: 0,
+                   timer: null, cleanup: null, sessionLocale: !!sessionLocale };
+    _resync = etat;
+    /* Le bandeau « reconnexion en cours » reste affiché pendant les tentatives
+       (joinTeam vide le message avant chaque appel réseau). */
+    if(etat.sessionLocale) afficherReconnexionEnCours();
+    const tenter = async () => {
+      if(!etat.actif || _resync !== etat) return;
+      let res = null;
+      try{
+        res = await reprendreAvecCode(etat.code, { silencieux:true, sansToast: etat.sessionLocale, sansDefilement:true });
+      }catch(err){ res = { ok:false, reason:'error', err }; }
+      if(!etat.actif || _resync !== etat) return;      // une reprise manuelle a pris la main
+      if(res && res.ok){ stopResync(); return; }       // page déjà rafraîchie par reprendreAvecCode
+      if(res && (res.reason === 'not_found' || res.reason === 'team_missing')){
+        stopResync();
+        memoireSessionEffacer();
+        if(etat.sessionLocale){
+          currentTeam = null;
+          currentMatelot = null;
+          renderGame(false);
+          renderEmbarkMissionButton();
+          $('joinMsg').innerHTML = '<div class="notice warning">⚠️ Ce Code Matelot n’existe plus dans le registre du Nautilus (reset d’un administrateur ?). Présente un code valide pour embarquer.</div>';
+        }
+        return;
+      }
+      if(etat.sessionLocale) afficherReconnexionEnCours();
+      const delai = RESYNC_DELAIS[etat.tentative] || 120000;
+      etat.tentative++;
+      etat.timer = setTimeout(tenter, delai);
+    };
+    const surRetourReseau = () => {
+      if(!etat.actif) return;
+      clearTimeout(etat.timer);
+      etat.timer = setTimeout(tenter, 800);
+    };
+    const surVisibilite = () => { if(document.visibilityState === 'visible') surRetourReseau(); };
+    etat.cleanup = () => {
+      window.removeEventListener('online', surRetourReseau);
+      document.removeEventListener('visibilitychange', surVisibilite);
+    };
+    window.addEventListener('online', surRetourReseau);
+    document.addEventListener('visibilitychange', surVisibilite);
+    etat.timer = setTimeout(tenter, RESYNC_DELAIS[0]);
+  }
+
+  /* Cœur de reprise : restaure la session du Code Matelot donné et rafraîchit
+     la page (message d'accueil, pop-up « reprends la plongée », cockpit,
+     radar). Renvoie le résultat de resumeWithMatelotCode
+     ({ ok, reason, matelot, team, justUnlocked }) ou { ok:false, reason }.
+       opts.silencieux     : pas d'alerte en cas d'échec ;
+       opts.sansToast      : la pop-up vient d'être montrée par la
+                             restauration locale, on ne la rejoue pas ;
+       opts.sansDefilement : ne pas faire glisser la page vers le cockpit
+                             (tentatives en arrière-plan). */
+  async function reprendreAvecCode(codeRaw, opts){
+    opts = opts || {};
     let res;
     try {
       res = await resumeWithMatelotCode(codeRaw);
-    } finally {
-      _joinInProgress = false;
-      if(btn){ btn.disabled = false; btn.textContent = btnLabel; }
+    } catch(err) {
+      console.warn('reprendreAvecCode:', err);
+      return { ok:false, reason:'error', err };
     }
-    if(!res.ok){
-      if(!silentError){
-        if(res.reason === 'not_found'){
-          alert('Halte-là Matelot ! Vérifie ta saisie.\n\n'
-            + "Si tu ne trouves plus ton Code Matelot, demande à un administrateur.");
-        }else{
-          console.warn('joinTeam:', res.err);
-          alert('Halte-là Matelot ! Vérifie ta saisie.\n\n'
-            + "Si tu ne trouves plus ton Code Matelot, demande à un administrateur.");
-        }
+    if(!res || !res.ok){
+      if(!opts.silencieux){
+        console.warn('joinTeam:', res && res.err);
+        alert('Halte-là Matelot ! Vérifie ta saisie.\n\n'
+          + "Si tu ne trouves plus ton Code Matelot, demande à un administrateur.");
       }
-      return;
+      return res || { ok:false, reason:'error' };
     }
+    /* Une reprise réussie met fin à la resynchronisation en arrière-plan et
+       rafraîchit la mémoire de l'appareil (prochaine ouverture immédiate). */
+    stopResync();
+    memoireSessionMaj();
     const m = res.matelot;
     const t = res.team;
     /* Accents retablis : ces messages etaient ecrits sans accent
@@ -6130,10 +6257,12 @@ function qrDataUri(text, opts){
          et avait disparu avant qu'on ne la voie. On attend donc que
          l'écoutille soit ouverte pour la montrer ; si elle l'est déjà,
          l'affichage est immédiat. */
-    quandEcoutilleOuverte(() => {
-      if(m.isTest) showResumePopup(null, null);
-      else showResumePopup(m.name, t.teamName);
-    });
+    if(!opts.sansToast){
+      quandEcoutilleOuverte(() => {
+        if(m.isTest) showResumePopup(null, null);
+        else showResumePopup(m.name, t.teamName);
+      });
+    }
     renderGame(res.justUnlocked);
     renderEmbarkMissionButton();
 
@@ -6150,13 +6279,49 @@ function qrDataUri(text, opts){
        (smartScroll ne bouge meme pas si le titre est deja visible).
        EXCEPTION : la reprise par QR gere deja son propre defilement a la
        fin de l'alarme ; en declencher un ici partirait trop tot. */
-    if(!skipScroll){
-      loadTeams().then(() => {
-        setTimeout(glisserAuPiedDePage, 120);
-      });
-    }else{
-      loadTeams();
+    loadTeams().then(() => {
+      if(!opts.sansDefilement) setTimeout(glisserAuPiedDePage, 120);
+    });
+    return res;
+  }
+
+  /* Reprendre la mission depuis le formulaire « Code Matelot » : valide la
+     saisie, verrouille le bouton le temps de l'appel, puis confie tout à
+     reprendreAvecCode(). Renvoie son résultat. */
+  async function joinTeam(skipScroll, silentError=false, opts){
+    /* Verrou anti-double-tap : un clic (ou Entrée) pendant la reprise ne
+       relance pas une seconde recherche. */
+    if(_joinInProgress) return { ok:false, reason:'busy' };
+    /* Formatage TOLÉRANT : le code est remis en forme (majuscules + tiret
+       automatique) AVANT validation. Même si la saisie n'a pas encore été
+       reformatée par l'événement « input », la reprise fonctionne du
+       premier coup (ex. « abcd1234 » → « ABCD-1234 »). */
+    const codeRaw = formatMatelotCodeInput(($('matelotCodeInput').value || '').trim());
+    $('joinMsg').innerHTML = '';
+    // Champ vide ou format incorrect : alerte popup, comme a l'embarquement.
+    if(!codeRaw){
+      if(!silentError) alert('Le sas reste scellé. Présente ton Code Matelot.');
+      return { ok:false, reason:'empty' };
     }
+    if(!MATELOT_CODE_RE.test(codeRaw)){
+      if(!silentError) alert('Halte-là Matelot ! Ton Code Matelot doit être composé de 4 lettres, '
+        + "d'un tiret, puis de 4 chiffres.\n\nExemple : ABCD-1234");
+      return { ok:false, reason:'invalid' };
+    }
+    /* Retour visuel immédiat pendant la recherche réseau : le bouton se
+       verrouille et affiche « Reprise… » le temps de l'appel Firestore. */
+    const btn = $('joinBtn');
+    const btnLabel = btn ? btn.textContent : '';
+    if(btn){ btn.disabled = true; btn.textContent = '⏳ Reprise…'; }
+    _joinInProgress = true;
+    let res;
+    try {
+      res = await reprendreAvecCode(codeRaw, Object.assign({ silencieux: !!silentError }, opts || {}));
+    } finally {
+      _joinInProgress = false;
+      if(btn){ btn.disabled = false; btn.textContent = btnLabel; }
+    }
+    return res;
   }
 
   /**
@@ -10706,12 +10871,39 @@ function qrDataUri(text, opts){
         if(!codeLooksValid){
           $('nautilusAlarm')?.classList.remove('show');
         }
+
+        /* AFFICHAGE IMMÉDIAT depuis la mémoire de l'appareil : si cet
+           appareil a déjà servi avec ce Code Matelot, le cockpit et la
+           pop-up « reprends la plongée » apparaissent tout de suite, sans
+           attendre le réseau — et même s'il ne répond pas. La reprise
+           réseau ci-dessous rafraîchit ensuite l'état réel. */
+        const restaure = codeLooksValid && restaurerSessionLocale(code);
+        if(restaure){
+          afficherReconnexionEnCours();
+          quandEcoutilleOuverte(() => {
+            if(currentMatelot?.isTest) showResumePopup(null, null);
+            else showResumePopup(currentMatelot?.name, currentTeam?.teamName);
+          });
+        }
+
         const before = currentTeam;
-        await joinTeam(true, !sourceUrl);   // silentError si reprise automatique depuis le stockage local
+        /* silentError si reprise automatique depuis le stockage local ;
+           sansToast : la pop-up vient d'être montrée par la restauration. */
+        const res = await joinTeam(true, !sourceUrl, { sansToast: restaure });
 
         // Echec de la reprise : on retire l'ecran rouge sans attendre.
         if(currentTeam === before){
           $('nautilusAlarm')?.classList.remove('show');
+        }
+
+        /* Réseau absent ou base injoignable : la session mémorisée reste
+           affichée (si elle existait) et on réessaie jusqu'au retour du
+           réseau — plus jamais de page « anonyme » par défaut. En revanche,
+           un matelot qui n'existe plus en base (reset admin) n'est pas
+           ressuscité : pas de nouvelle tentative. */
+        if(res && !res.ok && codeLooksValid
+           && res.reason !== 'not_found' && res.reason !== 'team_missing' && res.reason !== 'busy'){
+          planifierResync(code, restaure);
         }
 
         if(sourceUrl){
