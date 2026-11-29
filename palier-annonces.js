@@ -221,7 +221,8 @@
         background:linear-gradient(145deg,rgba(9,72,42,.98),rgba(6,38,24,.98));
         border:2px solid rgba(91,224,155,.92);
         border-radius:16px;color:#eafff3;
-        padding:12px 40px 12px 14px;
+        /* Marge à droite réservée à la croix ✕ (en haut à droite). */
+        padding:12px 46px 12px 14px;
         box-shadow:0 18px 42px rgba(0,0,0,.7),0 0 28px rgba(91,224,155,.5);
         font-family:Arial,Helvetica,sans-serif;
         animation:naAnnounceIn .35s ease both,
@@ -241,13 +242,21 @@
         margin-top:6px;font-size:12.5px;line-height:1.45;
         color:#c9f5da;font-weight:700;
       }
+      /* Croix ✕ de fermeture : petit bouton rond COLLÉ en haut à droite du
+         pop-up. Réglages verrouillés (!important) car les pages posent des
+         règles globales sur <button> (width:100 % sur mobile, min-height,
+         padding, font-size) qui étiraient la croix sur toute la largeur
+         du bandeau — elle semblait « mal placée ». */
       .na-announce-close{
-        position:absolute;top:6px;right:8px;
-        background:transparent;border:0;color:#8ff0b8;
-        font-size:16px;font-weight:900;cursor:pointer;
-        padding:2px 6px;line-height:1;border-radius:8px;
+        position:absolute !important;top:6px !important;right:6px !important;
+        width:28px !important;height:28px !important;min-height:0 !important;max-width:none !important;
+        margin:0 !important;padding:0 !important;
+        display:inline-flex !important;align-items:center !important;justify-content:center !important;
+        background:rgba(0,0,0,.30);border:0 !important;border-radius:50% !important;
+        color:#c9f5da;font-size:17px !important;font-weight:900;line-height:1 !important;
+        cursor:pointer;z-index:2;-webkit-tap-highlight-color:transparent;
       }
-      .na-announce-close:hover{color:#fff;background:rgba(91,224,155,.18);}
+      .na-announce-close:hover{color:#fff;background:rgba(91,224,155,.30);}
       @keyframes naAnnounceIn{
         from{opacity:0;transform:translateY(14px) scale(.96);}
         to{opacity:1;transform:none;}
@@ -296,7 +305,7 @@
       `<div class="na-announce-title"><span aria-hidden="true">🏆</span> Palier franchi !</div>` +
       `<div class="na-announce-body">L'équipage <b>« ${esc(payload.teamName || '—')} »</b> vient de franchir le sas du <b>${esc(payload.palierLabel || 'palier')}</b>.</div>` +
       cheer +
-      `<button type="button" class="na-announce-close" aria-label="Fermer l'annonce">×</button>`;
+      `<button type="button" class="na-announce-close" aria-label="Fermer l'annonce" title="Fermer">&#x2715;</button>`;
     const close = () => {
       if (el.classList.contains('leaving')) return;
       el.classList.add('leaving');

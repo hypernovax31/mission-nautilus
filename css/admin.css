@@ -693,54 +693,12 @@ body{overflow-wrap:break-word;}
 }
 
 /* ==========================================================================
-   REFONTE APERÇUS EN DIRECT : ÉCRANS ET POPUPS DE FIN D'ÉPREUVE (ADMIN)
+   BOUTONS ET LIGNES D'APERÇU DU PANNEAU ADMIN
+   (liste « Tester toutes les pages » : accueil, classement, 8 paliers avec
+   « Tester QR » et « Jouer »).
+   L'encart « Aperçus en direct : écrans & popups de fin d'épreuve » et sa
+   modale d'aperçu ont été retirés du panneau admin.
    ========================================================================== */
-
-.admin-preview-hub {
-  margin-top: 18px;
-  padding: 16px;
-  background: linear-gradient(170deg, rgba(6, 21, 36, 0.97) 0%, rgba(3, 14, 24, 0.99) 100%);
-  border: 1.5px solid rgba(245, 176, 39, 0.55);
-  border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  color: #eaf8ff;
-}
-
-.admin-preview-section {
-  background: rgba(10, 42, 64, 0.6);
-  border: 1px solid rgba(142, 231, 255, 0.22);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin: 12px 0;
-}
-
-.admin-preview-section-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 900;
-  color: #ffd36c;
-  text-transform: uppercase;
-  letter-spacing: .03em;
-  margin-bottom: 6px;
-}
-
-.admin-preview-card {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(142, 231, 255, 0.15);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.admin-preview-card:last-child {
-  margin-bottom: 0;
-}
 
 .admin-preview-btn {
   display: inline-flex;
@@ -865,101 +823,6 @@ body{overflow-wrap:break-word;}
   gap: 5px;
   align-items: center;
   flex: 0 0 auto;
-}
-
-/* MODALE D'APERÇU DIRECT HAUTE FIDÉLITÉ */
-.admin-preview-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 99999999;
-  background: rgba(3, 11, 20, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  box-sizing: border-box;
-}
-
-.admin-preview-modal-shell {
-  background: #061524;
-  border: 1.5px solid rgba(142, 231, 255, 0.35);
-  border-radius: 20px;
-  width: 100%;
-  max-width: 820px;
-  max-height: 92vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(91, 224, 155, 0.2);
-  animation: admModalFadeIn .22s ease-out;
-}
-
-@keyframes admModalFadeIn {
-  from { opacity: 0; transform: scale(.97); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.admin-preview-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 18px;
-  background: rgba(10, 42, 64, 0.85);
-  border-bottom: 1px solid rgba(142, 231, 255, 0.2);
-}
-
-.admin-preview-modal-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 900;
-  font-size: 14px;
-  color: #ffd36c;
-}
-
-.admin-preview-modal-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.admin-modal-tool-btn {
-  background: rgba(142, 231, 255, 0.12);
-  color: #8ee7ff;
-  border: 1px solid rgba(142, 231, 255, 0.3);
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all .15s ease;
-}
-
-.admin-modal-tool-btn:hover {
-  background: rgba(142, 231, 255, 0.25);
-  color: #fff;
-}
-
-.admin-preview-modal-body {
-  padding: 20px 16px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  flex: 1;
-  background: radial-gradient(circle at 50% 10%, rgba(15, 69, 98, 0.25) 0%, rgba(4, 18, 32, 0.95) 75%);
-}
-
-.admin-preview-mobile-frame {
-  max-width: 390px;
-  margin: 0 auto;
-  border: 2px solid rgba(142, 231, 255, 0.4);
-  border-radius: 24px;
-  padding: 12px 8px;
-  box-shadow: 0 0 25px rgba(0, 0, 0, 0.6);
-  background: #061524;
 }
 
 /* STYLES ÉCRANS DE FIN D'ÉPREUVE (INCLUSION COMPLÈTE & AUTONOME) */

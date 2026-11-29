@@ -2583,11 +2583,11 @@
     }catch(e){}
   })();
   </script>
-  <link rel="stylesheet" href="css/index.css?v=91">
+  <link rel="stylesheet" href="css/index.css?v=92">
   <link rel="stylesheet" href="css/hublots.css?v=15">
   <!-- Styles du sélecteur de magasin et des onglets d'administration. -->
   <link rel="stylesheet" href="css/artefact.css?v=4">
-  <link rel="stylesheet" href="css/admin.css?v=14">
+  <link rel="stylesheet" href="css/admin.css?v=15">
   <!-- Commandes de secours, visibles uniquement si le mouvement est bloqué. -->
   <link rel="stylesheet" href="css/animations-accueil.css?v=7">
   <!-- Page de garde « ÉCOUTILLE » : son style est écrit DANS la page (voir
@@ -2597,7 +2597,7 @@
        principal : les scripts différés s'exécutent dans l'ordre du
        document, et le module l'utilise dès son démarrage. -->
   <script src="son-partage.js?v=2" defer></script>
-  <script src="palier-annonces.js?v=6" defer></script>
+  <script src="palier-annonces.js?v=7" defer></script>
   <script src="victoire-palier.js?v=18" defer></script>
   <!-- La promo d'installation attend la FIN de la machine à écrire :
        ce drapeau est posé avant son chargement (deferred), et l'ordre
@@ -6025,10 +6025,15 @@ function qrDataUri(text, opts){
   }
 
     /* ===== POP-UP DE REPRISE =====
-     À la reconnexion d'un matelot (encart « Reprendre la mission »), une
-     case surgit en haut de l'écran et disparaît toute seule après quelques
-     secondes : « ✅ NOM, matelot de l'équipage TEAM, reprends la plongée. »
-     Aucun clic nécessaire, la page reste entièrement utilisable. */
+     À la reconnexion d'un matelot (encart « Reprendre la mission », lien QR
+     personnel ou mémoire de l'appareil), une case descend du haut de l'écran
+     et disparaît toute seule après quelques secondes : « ✅ NOM, matelot de
+     l'équipage TEAM, reprends la plongée. » La page reste entièrement
+     utilisable dessous.
+     · Compte de test (sans équipage) : message « Mode test » à la place —
+       ainsi l'organisateur voit lui aussi la pop-up et peut vérifier qu'elle
+       fonctionne.
+     · Une croix ✕ en haut à droite permet de la fermer avant la fin. */
   function showResumePopup(name, teamName){
     const ancien = document.getElementById('resumePopup');
     if(ancien) ancien.remove();
@@ -6037,14 +6042,24 @@ function qrDataUri(text, opts){
     toast.className = 'resume-popup';
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
+    const texte = name
+      ? '&#x2705; <b>' + esc(name) + '</b>, matelot de l\'équipage <b>' + esc(teamName) + '</b>, reprends la plongée.'
+      : '&#x2705; <b>Mode test</b> — tu explores le jeu librement. Rien n\'est enregistré.';
     toast.innerHTML =
-      '&#x2705; <b>' + esc(name) + '</b>, matelot de l\'équipage <b>' + esc(teamName) + '</b>, reprends la plongée.';
+      '<span class="resume-popup-txt">' + texte + '</span>'
+      + '<button type="button" class="resume-popup-close" aria-label="Fermer" title="Fermer">&#x2715;</button>';
     document.body.appendChild(toast);
-    /* Disparition automatique : un simple délai, la case s'efface seule. */
-    setTimeout(() => {
+    /* Fermeture : par la croix ✕, ou automatiquement après un simple délai
+       (la case s'efface seule). Un seul des deux chemins s'exécute. */
+    let ferme = false;
+    const fermer = () => {
+      if(ferme) return;
+      ferme = true;
       toast.classList.add('resume-popup-out');
       setTimeout(() => toast.remove(), 350);
-    }, 4000);
+    };
+    toast.querySelector('.resume-popup-close').addEventListener('click', fermer);
+    setTimeout(fermer, 4000);
   }
   window.showResumePopup = showResumePopup;
 
@@ -6106,9 +6121,19 @@ function qrDataUri(text, opts){
       ? '&#x2705; <b>Mode test</b> — tu explores le jeu librement. Rien n\'est enregistré.'
       : '&#x2705; <b>' + esc(m.name) + '</b>, matelot de l\'équipage <b>' + esc(t.teamName) + '</b>, reprends la plongée.';
     $('joinMsg').innerHTML = '<div class="notice success">' + welcome + unlockMsg + '</div>';
-    /* Pop-up à l'écran : annonce visible de la reprise. Le compte de test
-       n'appartient à aucun équipage : pas de pop-up pour lui. */
-    if(!m.isTest) showResumePopup(m.name, t.teamName);
+    /* Pop-up à l'écran : annonce visible de la reprise.
+       · Compte de test : il n'appartient à aucun équipage, la pop-up dit
+         « Mode test » (voir showResumePopup).
+       · Page de garde (écoutille) encore fermée — typiquement le retour par
+         QR Code ou par la mémoire de l'appareil sur une nouvelle session :
+         la pop-up (4 s, z-index 10006) passait SOUS la garde (z-index 13000)
+         et avait disparu avant qu'on ne la voie. On attend donc que
+         l'écoutille soit ouverte pour la montrer ; si elle l'est déjà,
+         l'affichage est immédiat. */
+    quandEcoutilleOuverte(() => {
+      if(m.isTest) showResumePopup(null, null);
+      else showResumePopup(m.name, t.teamName);
+    });
     renderGame(res.justUnlocked);
     renderEmbarkMissionButton();
 
@@ -6268,440 +6293,10 @@ function qrDataUri(text, opts){
     if(b2) b2.textContent = label;
   }
 
-  /* ==========================================================================
-     SPÉCIFICATION ET SIMULATEUR COMPLET DES ÉCRANS & POPUPS DE FIN D'ÉPREUVE
-     ========================================================================== */
-  const ADMIN_PALIERS_SPEC = [
-    {
-      num: 1,
-      stepId: 'start',
-      label: 'Palier 1',
-      title: 'Transmission Morse',
-      page: 'palier1.html',
-      nextPalierLabel: 'Palier 2',
-      nextPalierUrl: '1721310619.html',
-      indication: "Le prochain sas (Palier 2) se trouve au rayon Livres & BD. Trouvez le QR code dissimulé sur la tranche de l'encyclopédie marine.",
-      statsWon: [
-        { valeur: '02:18', label: 'Temps utilisé' },
-        { valeur: '3/3', label: 'Mots décodés' },
-        { valeur: '1', label: 'Erreur' }
-      ],
-      causeLost: "3 erreurs de décodage morse"
-    },
-    {
-      num: 2,
-      stepId: 'livres',
-      label: 'Palier 2',
-      title: 'Mots Croisés',
-      page: '1721310619.html',
-      nextPalierLabel: 'Palier 3',
-      nextPalierUrl: '1831411720.html',
-      indication: "Le prochain sas (Palier 3) se trouve au rayon Son & Vinyles. Localisez le QR code près des platines d'écoute.",
-      statsWon: [
-        { valeur: '04:32', label: 'Temps utilisé' },
-        { valeur: '10/10', label: 'Mots validés' },
-        { valeur: '0', label: 'Erreur' }
-      ],
-      causeLost: "3 erreurs commises dans la grille"
-    },
-    {
-      num: 3,
-      stepId: 'son',
-      label: 'Palier 3',
-      title: 'Artefnacts',
-      page: '1831411720.html',
-      nextPalierLabel: 'Palier 4',
-      nextPalierUrl: '1941512821.html',
-      indication: "Le prochain sas (Palier 4) se trouve dans la zone Gaming / Périphériques. Le QR code veille sur la borne de tir.",
-      statsWon: [
-        { valeur: '03:15', label: 'Temps utilisé' },
-        { valeur: '5/5', label: 'Artefnacts capturés' },
-        { valeur: '100%', label: 'Signal sonore reconstitué' }
-      ],
-      causeLost: "Minuteur écoulé (3 min) — Temps limite dépassé"
-    },
-    {
-      num: 4,
-      stepId: 'zone51',
-      label: 'Palier 4',
-      title: 'Bataille Navale Sonar',
-      page: '1941512821.html',
-      nextPalierLabel: 'Palier 5',
-      nextPalierUrl: '2051613922.html',
-      indication: "Le prochain sas (Palier 5) se trouve à l'espace Occasion / Reconditionné. Le QR code attend près des pièces restaurées.",
-      statsWon: [
-        { valeur: '04:10', label: 'Temps utilisé' },
-        { valeur: '4/4', label: 'Cibles neutralisées' },
-        { valeur: '14 tirs', label: 'Torpilles lancées' }
-      ],
-      causeLost: "3 tirs dans l’eau consécutifs sans éliminer la cible"
-    },
-    {
-      num: 5,
-      stepId: 'occasion',
-      label: 'Palier 5',
-      title: 'Le Juste Prix Fnac',
-      page: '2051613922.html',
-      nextPalierLabel: 'Palier 6',
-      nextPalierUrl: '21617141023.html',
-      indication: "Le prochain sas (Palier 6) se trouve au rayon Papeterie & Écriture. Cherchez le QR code près du carnet du capitaine.",
-      statsWon: [
-        { valeur: '03:04', label: 'Temps utilisé' },
-        { valeur: '9/10', label: 'Articles validés' },
-        { valeur: '≥ 80%', label: 'Objectif atteint' }
-      ],
-      causeLost: "Moins de 8 articles trouvés (< 80%) sur 10 articles proposés"
-    },
-    {
-      num: 6,
-      stepId: 'papeterie',
-      label: 'Palier 6',
-      title: 'Le Grand Quiz des Abysses',
-      page: '21617141023.html',
-      nextPalierLabel: 'Palier 7',
-      nextPalierUrl: '22718151124.html',
-      indication: "Le prochain sas (Palier 7) mène au réacteur abyssal du Nautilus. Le QR code du sas 22718151124 est situé près de l'espace Tech.",
-      statsWon: [
-        { valeur: '02:45', label: 'Temps total' },
-        { valeur: '10/10', label: 'Réponses exactes' },
-        { valeur: '100%', label: 'Taux de réussite' }
-      ],
-      causeLost: "Moins de 8 réponses correctes (< 80%) ou 3 erreurs commises"
-    },
-    {
-      num: 7,
-      stepId: 'drone',
-      label: 'Palier 7',
-      title: 'Le Labyrinthe Circulaire 3D',
-      page: '22718151124.html',
-      nextPalierLabel: 'Palier final',
-      nextPalierUrl: '23819161225.html',
-      indication: "L'écoutille finale de surface (Palier 8) est localisée ! Scannez le QR code 23819161225 pour commander l'émersion définitive.",
-      statsWon: [
-        { valeur: '00:46', label: 'Temps de navigation' },
-        { valeur: '100%', label: 'Cœur réanimé' },
-        { valeur: '3', label: 'Impacts parois' }
-      ],
-      causeLost: "Minuteur écoulé (1 min) ou 100 impacts contre les parois"
-    },
-    {
-      num: 8,
-      stepId: 'final',
-      label: 'Palier 8',
-      title: 'Sas Final — Surface',
-      page: '23819161225.html',
-      nextPalierLabel: 'Classement Général',
-      nextPalierUrl: 'classement.html',
-      indication: "Félicitations matelots ! Vous avez ramené le Nautilus à la surface. Consultez le classement général final !",
-      statsWon: [
-        { valeur: '00:30', label: 'Temps d’émergence' },
-        { valeur: '8/8', label: 'Paliers accomplis' },
-        { valeur: '100%', label: 'Nautilus sauvé' }
-      ],
-      causeLost: "Écoutille bloquée"
-    }
-  ];
-
-  async function ensureVictoirePalierModule(){
-    if (window.NautilusVictoire && window.NautilusDefaite) return true;
-    return new Promise((resolve) => {
-      const s = document.createElement('script');
-      s.src = 'victoire-palier.js?v=18';
-      s.onload = () => resolve(true);
-      s.onerror = () => resolve(false);
-      document.head.appendChild(s);
-    });
-  }
-
-  async function ensurePalierAnnoncesModule(){
-    if (window.NautilusAnnonces) return true;
-    return new Promise((resolve) => {
-      const s = document.createElement('script');
-      s.src = 'palier-annonces.js?v=6';
-      s.onload = () => resolve(true);
-      s.onerror = () => resolve(false);
-      document.head.appendChild(s);
-    });
-  }
-
-  function ensureAdminPreviewModal(){
-    let modal = document.getElementById('adminPreviewModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'adminPreviewModal';
-      modal.className = 'admin-preview-modal-overlay';
-      modal.style.display = 'none';
-      modal.innerHTML = `
-        <div class="admin-preview-modal-shell" role="dialog" aria-modal="true" aria-labelledby="admModalTitle">
-          <div class="admin-preview-modal-header">
-            <div class="admin-preview-modal-title">
-              <span id="admModalIcon" style="font-size:18px">🏆</span>
-              <span id="admModalTitle">Aperçu direct de fin d’épreuve</span>
-            </div>
-            <div class="admin-preview-modal-tools">
-              <button type="button" class="admin-modal-tool-btn" id="admModalPlaySoundBtn" title="Rejouer le son associé">🔊 Son</button>
-              <button type="button" class="admin-modal-tool-btn" id="admModalToggleSizeBtn" title="Basculer format Mobile / Plein format">📱 Vue Mobile</button>
-              <button type="button" class="admin-modal-tool-btn" id="admModalOpenTabBtn" title="Ouvrir la page réelle dans un nouvel onglet">↗️ Plein écran</button>
-              <button type="button" class="admin-modal-tool-btn" id="admModalCloseBtn" style="font-weight:900;font-size:15px;color:#ff8579" title="Fermer (Échap)">✕</button>
-            </div>
-          </div>
-          <div class="admin-preview-modal-body" id="admModalBody">
-            <div id="admModalBodyInner"></div>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(modal);
-
-      document.getElementById('admModalCloseBtn').addEventListener('click', closeAdminPreviewModal);
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeAdminPreviewModal();
-      });
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal.style.display !== 'none') {
-          closeAdminPreviewModal();
-        }
-      });
-
-      document.getElementById('admModalToggleSizeBtn').addEventListener('click', () => {
-        const inner = document.getElementById('admModalBodyInner');
-        const btn = document.getElementById('admModalToggleSizeBtn');
-        const isMobile = inner.classList.toggle('admin-preview-mobile-frame');
-        btn.textContent = isMobile ? '💻 Vue Large' : '📱 Vue Mobile';
-      });
-    }
-    return modal;
-  }
-
-  function closeAdminPreviewModal(){
-    const modal = document.getElementById('adminPreviewModal');
-    if (modal) modal.style.display = 'none';
-  }
-
-  async function openAdminScreenPreview(palierNum, mode, teamName, matelotName){
-    await ensureVictoirePalierModule();
-    const modal = ensureAdminPreviewModal();
-    const spec = ADMIN_PALIERS_SPEC.find(p => p.num === Number(palierNum)) || ADMIN_PALIERS_SPEC[0];
-    const team = teamName || 'Nemo';
-    const matelot = matelotName || 'Matelot Concepteur';
-    const titleEl = document.getElementById('admModalTitle');
-    const iconEl = document.getElementById('admModalIcon');
-    const playBtn = document.getElementById('admModalPlaySoundBtn');
-    const openTabBtn = document.getElementById('admModalOpenTabBtn');
-    const bodyInner = document.getElementById('admModalBodyInner');
-    const k = apercuAdminCle();
-
-    const sep = spec.page.indexOf('?') >= 0 ? '&' : '?';
-    const standaloneUrl = spec.page + sep + 'apercu=' + mode + '&k=' + k + '&_v=' + Date.now();
-    openTabBtn.onclick = () => window.open(standaloneUrl, '_blank', 'noopener');
-
-    bodyInner.innerHTML = '';
-
-    if (mode === 'victoire') {
-      iconEl.textContent = '🏆';
-      titleEl.innerHTML = `Aperçu direct : <b>Écran de Victoire</b> — ${spec.label} : ${esc(spec.title)}`;
-      playBtn.style.display = '';
-      playBtn.onclick = () => {
-        if (window.NautilusAnnonces && window.NautilusAnnonces.playVictorySound) {
-          window.NautilusAnnonces.playVictorySound(true);
-        } else {
-          try { new Audio('assets/Victoire.mp3').play().catch(() => {}); } catch (_) {}
-        }
-      };
-
-      if (window.NautilusAnnonces && window.NautilusAnnonces.playVictorySound) {
-        window.NautilusAnnonces.playVictorySound(true);
-      }
-
-      if (window.NautilusVictoire && window.NautilusVictoire.afficher) {
-        window.NautilusVictoire.afficher(bodyInner, {
-          palier: spec.num,
-          mission: spec.title,
-          equipe: team,
-          bravo: matelot,
-          stats: spec.statsWon,
-          indication: spec.indication,
-          labelSuivant: spec.nextPalierLabel,
-          urlSuivante: spec.nextPalierUrl
-        });
-      }
-    } else if (mode === 'defaite') {
-      iconEl.textContent = '↟';
-      titleEl.innerHTML = `Aperçu direct : <b>Écran de Défaite</b> — ${spec.label} : ${esc(spec.title)}`;
-      playBtn.style.display = '';
-      playBtn.onclick = () => {
-        if (window.NautilusAnnonces && window.NautilusAnnonces.playDefeatSound) {
-          window.NautilusAnnonces.playDefeatSound(true);
-        } else {
-          try { new Audio('assets/Perdu.mp3').play().catch(() => {}); } catch (_) {}
-        }
-      };
-
-      if (window.NautilusAnnonces && window.NautilusAnnonces.playDefeatSound) {
-        window.NautilusAnnonces.playDefeatSound(true);
-      }
-
-      if (window.NautilusDefaite && window.NautilusDefaite.afficher) {
-        window.NautilusDefaite.afficher(bodyInner, {
-          palier: spec.num,
-          nom: matelot,
-          equipe: team,
-          hours: 1,
-          jusqua: Date.now() + 3600000,
-          details: spec.causeLost
-        });
-      }
-    } else { // blocage
-      iconEl.textContent = '🔒';
-      titleEl.innerHTML = `Aperçu direct : <b>Écran de Blocage</b> — ${spec.label} : ${esc(spec.title)}`;
-      playBtn.style.display = 'none';
-
-      const unblockDate = new Date(Date.now() + 3600000);
-      const unblockStr = ('0' + unblockDate.getHours()).slice(-2) + ':' + ('0' + unblockDate.getMinutes()).slice(-2);
-
-      bodyInner.innerHTML = `
-        <div class="lost-screen" style="max-width:520px;margin:0 auto">
-          <div class="lost-badge" style="background:rgba(245,176,39,0.18);border-color:rgba(245,176,39,0.5);color:#ffd36c;box-shadow:0 0 20px rgba(245,176,39,0.3)">🔒</div>
-          <h2><span class="lost-nom">${esc(matelot)}</span> est en surface</h2>
-          <p class="lost-subtitle">Ta plongée personnelle est suspendue pour décompression</p>
-          <div class="lost-cause" style="background:rgba(245,176,39,0.16);border-color:rgba(245,176,39,0.45);color:#ffe8a3">
-            ⏱️ Fin de blocage : <b>${unblockStr}</b> (dans 59 min)
-          </div>
-          <div class="lost-info-grid">
-            <div class="lost-info-row">
-              <span class="lost-info-ico">⏱</span>
-              <span>Décompression obligatoire : <b>1 heure</b> en surface.</span>
-            </div>
-            <div class="lost-info-row">
-              <span class="lost-info-ico">⚓</span>
-              <span>L'équipage <b>${esc(team)}</b> peut continuer sans attendre avec un autre matelot.</span>
-            </div>
-            <div class="lost-info-row">
-              <span class="lost-info-ico">🔁</span>
-              <span>Prochain échec : <b>2 h</b> de blocage personnel.</span>
-            </div>
-          </div>
-          <div class="lost-action">
-            <a class="lost-home-btn" href="index.html?ecoutille=0">🏠 Retour à l’accueil</a>
-          </div>
-        </div>
-      `;
-    }
-
-    modal.style.display = 'flex';
-  }
-
-  function showAdminDefeatToast(){
-    const ancien = document.getElementById('admDefeatToast');
-    if (ancien) ancien.remove();
-    const t = document.createElement('div');
-    t.id = 'admDefeatToast';
-    t.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999999;background:rgba(74,18,16,0.96);border:2px solid #ff8579;border-radius:12px;padding:12px 20px;color:#ffd0cd;font-size:14px;font-weight:800;display:flex;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,0.7),0 0 20px rgba(255,75,62,0.35);animation:admModalFadeIn .2s ease-out;';
-    t.innerHTML = '<span style="font-size:20px">↟</span> <span><b>ALERTE DÉFAITE / SURFACE :</b> Signal Perdu.mp3 joué — Matelot éjecté en surface (1 h).</span>';
-    document.body.appendChild(t);
-    setTimeout(() => {
-      t.style.opacity = '0';
-      t.style.transition = 'opacity .3s ease';
-      setTimeout(() => t.remove(), 300);
-    }, 4500);
-  }
-
-  function showAdminO2Alert(){
-    const ancien = document.getElementById('admO2Toast');
-    if (ancien) ancien.remove();
-    const t = document.createElement('div');
-    t.id = 'admO2Toast';
-    t.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999999;background:rgba(184,50,43,0.96);border:2px solid #ff6b6b;border-radius:12px;padding:12px 20px;color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,0.8),0 0 25px rgba(255,107,107,0.45);animation:admModalFadeIn .2s ease-out;';
-    t.innerHTML = '<span style="font-size:22px">⚠️</span> <span><b>URGENCE O₂ CRITIQUE :</b> Les réserves du bord s\'épuisent rapidement ! Tous les équipages doivent franchir les paliers sans tarder !</span>';
-    document.body.appendChild(t);
-    setTimeout(() => {
-      t.style.opacity = '0';
-      t.style.transition = 'opacity .3s ease';
-      setTimeout(() => t.remove(), 300);
-    }, 5000);
-  }
-
-  async function triggerPopupAnnonce(stepNum, teamName, withSound){
-    await ensurePalierAnnoncesModule();
-    const NA = window.NautilusAnnonces;
-    if (!NA || !NA.showPalierAnnouncement) return;
-    const spec = ADMIN_PALIERS_SPEC.find(p => p.num === Number(stepNum)) || ADMIN_PALIERS_SPEC[0];
-    const cheer = (NA.misesEnGardeParEtape && NA.misesEnGardeParEtape[spec.stepId])
-      || (typeof NA.encouragementPour === 'function' ? NA.encouragementPour(spec.stepId, 0) : '💪 Tout l’océan croit en vous — à votre tour maintenant !');
-    NA.showPalierAnnouncement({
-      teamName: teamName || 'Nemo',
-      palierLabel: spec.label,
-      encouragement: cheer
-    });
-    if (withSound !== false && NA.playVictorySound) {
-      NA.playVictorySound(true);
-    }
-  }
-
-  function attachDesignerPreviewListeners(box){
-    // 1. Popups
-    box.querySelector('#admTriggerAnnonceSound')?.addEventListener('click', () => {
-      const palier = box.querySelector('#admPopupPalierSel')?.value || '1';
-      const team = box.querySelector('#admPopupTeamSel')?.value || 'Nemo';
-      triggerPopupAnnonce(palier, team, true);
-    });
-
-    box.querySelector('#admTriggerAnnonceMute')?.addEventListener('click', () => {
-      const palier = box.querySelector('#admPopupPalierSel')?.value || '1';
-      const team = box.querySelector('#admPopupTeamSel')?.value || 'Nemo';
-      triggerPopupAnnonce(palier, team, false);
-    });
-
-    box.querySelector('#admTriggerDefeatAlert')?.addEventListener('click', () => {
-      if (window.NautilusAnnonces && window.NautilusAnnonces.playDefeatSound) {
-        window.NautilusAnnonces.playDefeatSound(true);
-      } else {
-        try { new Audio('assets/Perdu.mp3').play().catch(() => {}); } catch (_) {}
-      }
-      showAdminDefeatToast();
-    });
-
-    box.querySelector('#admTriggerResumeToast')?.addEventListener('click', () => {
-      const team = box.querySelector('#admPopupTeamSel')?.value || 'Nemo';
-      if (typeof window.showResumePopup === 'function') {
-        window.showResumePopup('Matelot Concepteur', team);
-      }
-    });
-
-    box.querySelector('#admTriggerO2Alert')?.addEventListener('click', () => {
-      showAdminO2Alert();
-    });
-
-    // 2. Écrans Simulateur
-    box.querySelector('#admLaunchInPagePreviewBtn')?.addEventListener('click', () => {
-      const palier = box.querySelector('#admScreenPalierSel')?.value || '1';
-      const mode = box.querySelector('#admScreenModeSel')?.value || 'victoire';
-      const team = box.querySelector('#admScreenTeamSel')?.value || 'Nemo';
-      openAdminScreenPreview(palier, mode, team, 'Matelot Concepteur');
-    });
-
-    box.querySelector('#admLaunchNewTabBtn')?.addEventListener('click', () => {
-      const palierNum = Number(box.querySelector('#admScreenPalierSel')?.value || '1');
-      const mode = box.querySelector('#admScreenModeSel')?.value || 'victoire';
-      const spec = ADMIN_PALIERS_SPEC.find(p => p.num === palierNum) || ADMIN_PALIERS_SPEC[0];
-      const k = apercuAdminCle();
-      const sep = spec.page.indexOf('?') >= 0 ? '&' : '?';
-      const url = spec.page + sep + 'apercu=' + mode + '&k=' + k + '&_v=' + Date.now();
-      window.open(url, '_blank', 'noopener');
-    });
-
-    // 3. Boutons 1-clic direct dans la grille des 8 paliers
-    box.querySelectorAll('.adm-btn-quick-preview').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const palier = btn.dataset.palier;
-        const mode = btn.dataset.mode;
-        const team = box.querySelector('#admScreenTeamSel')?.value || 'Nemo';
-        openAdminScreenPreview(palier, mode, team, 'Matelot Concepteur');
-      });
-    });
-  }
-
   /* « TESTER TOUTES LES PAGES » : chaque page du jeu (génération automatique
-     des 8 paliers) + simulateur d'écrans et popups de fin d'épreuve en direct. */
+     des 8 paliers). L'ancien simulateur d'écrans et de popups de fin
+     d'épreuve (« Aperçus en direct ») a été retiré du panneau admin : les
+     vrais écrans et pop-ups restent inchangés côté joueurs. */
   function renderDesignerAccess(){
     if(!isAdminUnlocked()) { alert('Déverrouille d’abord le panneau admin.'); return; }
     const box = $('adminDesignerBox');
@@ -6758,168 +6353,7 @@ function qrDataUri(text, opts){
       html.push(ligne(`<b>${index + 1}.</b> ${esc(step.label)}`, notesParPalier[id] || '', actions, true));
     });
 
-    // ================== SECTION COMPLÈTE APERÇUS DE FIN D'ÉPREUVE ==================
-    html.push(`
-      <div class="admin-preview-hub">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-          <span style="font-size:24px">🏆</span>
-          <div>
-            <div style="font-size:15px;font-weight:900;color:#ffd36c;text-transform:uppercase;letter-spacing:.04em">
-              APERÇUS EN DIRECT : ÉCRANS & POPUPS DE FIN D’ÉPREUVE
-            </div>
-            <p class="small" style="margin:2px 0 0;color:#8ee7ff">
-              Simulateur interactif haute fidélité : testez les popups sonores in-situ et visualisez immédiatement les écrans exacts de victoire, défaite et blocage de chaque palier (dans la page ou en plein écran).
-            </p>
-          </div>
-        </div>
-
-        <!-- 1. POPUPS ET ALERTES EN DIRECT -->
-        <div class="admin-preview-section">
-          <div class="admin-preview-section-title">
-            <span>🔔</span> <span>1. POPUPS & ALERTES INTERACTIVES EN DIRECT (À L’ÉCRAN)</span>
-          </div>
-          <p class="small" style="color:#dff6ff;margin:0 0 10px">
-            Déclenchez directement les notifications, sons et bannières flottantes comme en conditions réelles de jeu :
-          </p>
-
-          <!-- Annonce de palier franchi -->
-          <div class="admin-preview-card">
-            <span style="font-weight:800;font-size:12.5px;color:#5be09b;min-width:145px">🏆 Annonce Victoire :</span>
-            <select id="admPopupPalierSel" style="flex:1;min-width:130px;padding:6px 8px;font-size:12px;background:#031424;color:#fff;border:1px solid #1c4b72;border-radius:6px">
-              <option value="1">Palier 1 : Morse</option>
-              <option value="2">Palier 2 : Mots Croisés</option>
-              <option value="3">Palier 3 : Artefnacts</option>
-              <option value="4">Palier 4 : Bataille Sonar</option>
-              <option value="5">Palier 5 : Juste Prix</option>
-              <option value="6">Palier 6 : Grand Quiz</option>
-              <option value="7">Palier 7 : Labyrinthe</option>
-              <option value="8">Palier 8 : Surface finale</option>
-            </select>
-            <select id="admPopupTeamSel" style="flex:1;min-width:110px;padding:6px 8px;font-size:12px;background:#031424;color:#fff;border:1px solid #1c4b72;border-radius:6px">
-              <option value="Nemo">Équipage Nemo</option>
-              <option value="Nautilus">Équipage Nautilus</option>
-              <option value="Aronnax">Équipage Aronnax</option>
-              <option value="Ned Land">Équipage Ned Land</option>
-            </select>
-            <button type="button" id="admTriggerAnnonceSound" class="admin-preview-btn admin-preview-btn-green" title="Déclencher la bannière flottante avec le son Victoire.mp3">
-              ▶️ Déclencher (Son Victoire)
-            </button>
-            <button type="button" id="admTriggerAnnonceMute" class="admin-preview-btn admin-preview-btn-subtle" title="Déclencher sans le son">
-              🔇 Sans son
-            </button>
-          </div>
-
-          <!-- Alerte défaite -->
-          <div class="admin-preview-card">
-            <span style="font-weight:800;font-size:12.5px;color:#ff8579;min-width:145px">↟ Alerte Défaite :</span>
-            <span class="small" style="flex:1;min-width:170px;color:#ffb4ad">Jingle Perdu.mp3 et toast rouge de remontée forcée en surface</span>
-            <button type="button" id="admTriggerDefeatAlert" class="admin-preview-btn admin-preview-btn-red" title="Jouer Perdu.mp3 et afficher la notification de remontée en surface">
-              ▶️ Déclencher (Son Perdu)
-            </button>
-          </div>
-
-          <!-- Popup reprise de mission -->
-          <div class="admin-preview-card">
-            <span style="font-weight:800;font-size:12.5px;color:#ffd36c;min-width:145px">⚓ Popup Reprise :</span>
-            <span class="small" style="flex:1;min-width:170px;color:#ffe8a3">Toast d'accueil descendant du haut d'écran lors du retour d'un matelot</span>
-            <button type="button" id="admTriggerResumeToast" class="admin-preview-btn admin-preview-btn-gold" title="Afficher la popup toast de reprise de mission">
-              ▶️ Déclencher la popup
-            </button>
-          </div>
-
-          <!-- Alerte Urgence O2 -->
-          <div class="admin-preview-card">
-            <span style="font-weight:800;font-size:12.5px;color:#ff6b6b;min-width:145px">⚠️ Urgence O₂ :</span>
-            <span class="small" style="flex:1;min-width:170px;color:#ffd1d1">Notification d'alerte critique sur les réserves d'oxygène du bord</span>
-            <button type="button" id="admTriggerO2Alert" class="admin-preview-btn admin-preview-btn-red" title="Afficher l'alerte abyssale d'oxygène critique">
-              ▶️ Déclencher l'alerte O₂
-            </button>
-          </div>
-        </div>
-
-        <!-- 2. SIMULATEUR D'ÉCRANS DE FIN D'ÉPREUVE -->
-        <div class="admin-preview-section">
-          <div class="admin-preview-section-title">
-            <span>📱</span> <span>2. SIMULATEUR D’ÉCRANS DE FIN D’ÉPREUVE (APERÇU DIRECT OU PLEIN ÉCRAN)</span>
-          </div>
-          <p class="small" style="color:#dff6ff;margin:0 0 10px">
-            Choisissez un palier et un état pour générer l’écran réel exact, soit <b>directement dans la page</b> (modale immersive avec audio), soit en <b>plein écran dans un nouvel onglet</b> :
-          </p>
-
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(0,0,0,0.32);padding:10px;border-radius:8px;margin-bottom:12px">
-            <div style="flex:1;min-width:130px">
-              <label style="display:block;font-size:11px;font-weight:800;color:#8ee7ff;margin-bottom:3px">Palier</label>
-              <select id="admScreenPalierSel" style="width:100%;padding:6px 8px;font-size:12px;background:#031424;color:#fff;border:1px solid #1c4b72;border-radius:6px">
-                <option value="1">Palier 1 : Transmission Morse</option>
-                <option value="2">Palier 2 : Mots Croisés</option>
-                <option value="3">Palier 3 : Artefnacts</option>
-                <option value="4">Palier 4 : Bataille Navale Sonar</option>
-                <option value="5">Palier 5 : Le Juste Prix</option>
-                <option value="6">Palier 6 : Le Grand Quiz</option>
-                <option value="7">Palier 7 : Labyrinthe Circulaire</option>
-                <option value="8">Palier 8 : Sas Final de Surface</option>
-              </select>
-            </div>
-
-            <div style="flex:1;min-width:140px">
-              <label style="display:block;font-size:11px;font-weight:800;color:#8ee7ff;margin-bottom:3px">Scénario d'écran</label>
-              <select id="admScreenModeSel" style="width:100%;padding:6px 8px;font-size:12px;background:#031424;color:#fff;border:1px solid #1c4b72;border-radius:6px">
-                <option value="victoire">🏆 Victoire (Palier validé + prochain QR)</option>
-                <option value="defaite">↟ Défaite (Retour forcé en surface + 3 puces)</option>
-                <option value="blocage">🔒 Blocage personnel d’un matelot</option>
-              </select>
-            </div>
-
-            <div style="flex:1;min-width:110px">
-              <label style="display:block;font-size:11px;font-weight:800;color:#8ee7ff;margin-bottom:3px">Équipage</label>
-              <select id="admScreenTeamSel" style="width:100%;padding:6px 8px;font-size:12px;background:#031424;color:#fff;border:1px solid #1c4b72;border-radius:6px">
-                <option value="Nemo">Nemo</option>
-                <option value="Nautilus">Nautilus</option>
-                <option value="Aronnax">Aronnax</option>
-                <option value="Ned Land">Ned Land</option>
-              </select>
-            </div>
-
-            <div style="display:flex;gap:8px;width:100%;margin-top:6px">
-              <button type="button" id="admLaunchInPagePreviewBtn" class="admin-preview-btn admin-preview-btn-gold" style="flex:1;padding:10px 14px;font-size:13px">
-                👁️ Voir l'aperçu direct dans la page
-              </button>
-              <button type="button" id="admLaunchNewTabBtn" class="admin-preview-btn admin-preview-btn-blue" style="flex:1;padding:10px 14px;font-size:13px">
-                ↗️ Ouvrir en plein écran (nouvel onglet)
-              </button>
-            </div>
-          </div>
-
-          <!-- TABLEAU 1-CLIC POUR TOUS LES PALIERS -->
-          <div style="font-weight:900;color:#8ee7ff;font-size:12.5px;margin:12px 0 6px">
-            Accès direct 1-clic par palier :
-          </div>
-          <div class="admin-paliers-table">
-            ${ADMIN_PALIERS_SPEC.map(spec => {
-              const sep = spec.page.indexOf('?') >= 0 ? '&' : '?';
-              const playUrl = spec.page + sep + 'apercu=jeu&k=' + k + '&m=ZZZZ-0000';
-              return `
-                <div class="admin-palier-row">
-                  <div class="admin-palier-info">
-                    <span class="admin-palier-badge">${spec.num}</span>
-                    <div class="admin-palier-text"><b>${spec.label}</b> : ${esc(spec.title)}</div>
-                  </div>
-                  <div class="admin-palier-actions">
-                    <button type="button" class="admin-preview-btn admin-preview-btn-green adm-btn-quick-preview" data-palier="${spec.num}" data-mode="victoire" title="Aperçu direct Victoire ${spec.label}">🏆 Victoire</button>
-                    <button type="button" class="admin-preview-btn admin-preview-btn-red adm-btn-quick-preview" data-palier="${spec.num}" data-mode="defaite" title="Aperçu direct Défaite ${spec.label}">↟ Défaite</button>
-                    <button type="button" class="admin-preview-btn admin-preview-btn-subtle adm-btn-quick-preview" data-palier="${spec.num}" data-mode="blocage" title="Aperçu direct Blocage ${spec.label}">🔒 Blocage</button>
-                    <a href="${playUrl}" target="_blank" rel="noopener" class="admin-preview-btn admin-preview-btn-blue" title="Tester le jeu en conditions réelles">🕹️ Jouer</a>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      </div>
-    `);
-
     box.innerHTML = html.join('');
-    attachDesignerPreviewListeners(box);
 
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
     if(btn) btn.textContent = box.style.display === 'none' ? '🧪 Tester toutes les pages' : '🔽 Masquer les tests de pages';
@@ -6932,7 +6366,7 @@ function qrDataUri(text, opts){
       try {
         await new Promise((res, rej) => {
           const s = document.createElement('script');
-          s.src = 'palier-annonces.js?v=6';
+          s.src = 'palier-annonces.js?v=7';
           s.onload = res;
           s.onerror = rej;
           document.head.appendChild(s);
@@ -11877,7 +11311,7 @@ window.PWAInstall = {
 <script src="palier4-bataille.js?v=3" defer></script>
 <script src="quiz-palier6.js?v=3" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=35" type="module"></script>
+<script src="admin-button.js?v=36" type="module"></script>
 </body>
 </html>
 

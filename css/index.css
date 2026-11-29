@@ -491,27 +491,45 @@
     .qr-modal-share:hover{filter:brightness(1.1);transform:translateY(-1px)}
 
     /* ===== Case de reprise de mission =====
-       Petite case qui surgit en haut de l'écran (sous la barre du haut) et
+       Petite case qui descend du haut de l'écran (sous la barre du haut) et
        disparaît seule après quelques secondes : « ✅ NOM, matelot de
        l'équipage TEAM, reprends la plongée. » Non bloquante, la page reste
-       entièrement utilisable dessous. */
+       entièrement utilisable dessous. Une croix ✕ en haut à droite permet
+       de la fermer avant la fin. */
     .resume-popup{
       position:fixed;top:70px;left:50%;z-index:10006;
       transform:translateX(-50%);
       width:min(92vw,520px);box-sizing:border-box;
-      padding:14px 18px;border-radius:14px;
+      padding:14px 48px 14px 18px;border-radius:14px;
+      display:flex;align-items:center;gap:10px;
       background:linear-gradient(135deg,#052e16,#064e3b);
       color:#f0fdf4;font-weight:800;font-size:clamp(14px,3.6vw,16px);line-height:1.4;
-      text-align:center;
+      text-align:left;
       border:1.5px solid #22c55e;
       box-shadow:0 14px 34px rgba(0,0,0,.65),0 0 20px rgba(34,197,94,.35);
-      animation:resumePopupIn .4s cubic-bezier(.2,.9,.3,1.35);
+      animation:resumePopupIn .45s cubic-bezier(.2,.9,.3,1.2);
     }
     .resume-popup b{color:#86efac;font-weight:900}
+    .resume-popup-txt{flex:1 1 auto;min-width:0}
+    /* Croix ✕ en haut à droite : petit bouton rond, verrouillé (!important)
+       car le site pose des règles globales sur <button> (width:100 % sur
+       mobile, min-height, padding, font-size) qui déformaient la croix. */
+    .resume-popup-close{
+      position:absolute !important;top:6px !important;right:6px !important;
+      width:28px !important;height:28px !important;min-height:0 !important;max-width:none !important;
+      margin:0 !important;padding:0 !important;
+      display:inline-flex !important;align-items:center !important;justify-content:center !important;
+      background:rgba(255,255,255,.10);border:0 !important;border-radius:50% !important;
+      color:#bbf7d0;font-size:15px !important;font-weight:900;line-height:1 !important;
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+    }
+    .resume-popup-close:hover{background:rgba(255,255,255,.22);color:#fff}
     .resume-popup-out{opacity:0;transform:translateX(-50%) translateY(-12px);transition:opacity .3s ease,transform .3s ease}
+    /* Vraie descente depuis le haut de l'écran : la case part d'au-dessus
+       de son bord et glisse jusqu'à sa place. */
     @keyframes resumePopupIn{
-      from{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.92)}
-      to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+      from{opacity:0;transform:translateX(-50%) translateY(-130%)}
+      to{opacity:1;transform:translateX(-50%) translateY(0)}
     }
     @media (prefers-reduced-motion: reduce){
       .resume-popup{animation:none}
