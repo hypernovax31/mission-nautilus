@@ -6309,8 +6309,7 @@ function qrDataUri(text, opts){
       stepId: 'son',
       label: 'Palier 3',
       title: 'Artefnacts',
-      page: 'palier3-jeu.html',
-      sasPage: '1831411720.html',
+      page: '1831411720.html',
       nextPalierLabel: 'Palier 4',
       nextPalierUrl: '1941512821.html',
       indication: "Le prochain sas (Palier 4) se trouve dans la zone Gaming / Périphériques. Le QR code veille sur la borne de tir.",
@@ -6374,7 +6373,7 @@ function qrDataUri(text, opts){
       stepId: 'drone',
       label: 'Palier 7',
       title: 'Le Labyrinthe Circulaire 3D',
-      page: 'palier7-jeu.html',
+      page: '22718151124.html',
       nextPalierLabel: 'Palier final',
       nextPalierUrl: '23819161225.html',
       indication: "L'écoutille finale de surface (Palier 8) est localisée ! Scannez le QR code 23819161225 pour commander l'émersion définitive.",
@@ -6748,14 +6747,13 @@ function qrDataUri(text, opts){
 
     Object.entries(STEPS).forEach(([id, step], index) => {
       const href = adminPalierPageUrl(id);
-      const gameUrl = (id === 'son') ? 'palier3-jeu.html' : ((id === 'drone') ? 'palier7-jeu.html' : href);
       const isStart = id === 'start';
       let actions = '';
       if (isStart) {
         actions = lien(href, '🕹️ Jouer l’épreuve');
       } else {
         actions = `<a href="${href}?sas=ferme&m=ZZZZ-0000" target="_blank" rel="noopener" class="admin-preview-btn admin-preview-btn-subtle">🔒 Tester QR</a> `
-          + lien(gameUrl + '?apercu=jeu&k=' + k + '&m=ZZZZ-0000', '🕹️ Jouer');
+          + lien(href + '?apercu=jeu&k=' + k + '&m=ZZZZ-0000', '🕹️ Jouer');
       }
       html.push(ligne(`<b>${index + 1}.</b> ${esc(step.label)}`, notesParPalier[id] || '', actions, true));
     });

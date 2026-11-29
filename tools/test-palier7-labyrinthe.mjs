@@ -166,21 +166,22 @@ if (code.includes('btnStartGyro') && code.includes('btnStartJoy') && code.includ
   process.exit(1);
 }
 
-// 8. Vérification de la séparation entre page briefing/sas (22718151124.html) et page de jeu dédiée (palier7-jeu.html)
+// 8. Vérification de l'architecture unifiée sur page unique (22718151124.html) avec contrôle strict du sas
 const sasPalier7Html = fs.readFileSync('22718151124.html', 'utf8');
 const jeuPalier7Html = fs.readFileSync('palier7-jeu.html', 'utf8');
-const sasScelleeMasqueTeamEtLog = sasPalier7Html.includes("function afficherVueScellee() {\n    montrerCarte('gateHero', true);\n    montrerCarte('teamCard', false);\n    montrerCarte('logCard', false);\n    montrerCarte('briefCard', false);");
-const briefingRedirigeVersJeu = sasPalier7Html.includes("location.href = 'palier7-jeu.html' + (location.search || '');");
-const jeuDedieIndependant = jeuPalier7Html.includes('id="gateUnlocked"') &&
-                           jeuPalier7Html.includes('id="epreuveHost"') &&
-                           jeuPalier7Html.includes('window.NautilusLabyrinthe.init') &&
-                           jeuPalier7Html.includes('labyrinthe-circulaire.js?v=16') &&
-                           jeuPalier7Html.includes('23819161225.html');
+const sasScelleeMasqueTeamEtLog = sasPalier7Html.includes("function afficherVueScellee() {\n    montrerCarte('gateHero', true);\n    montrerCarte('teamCard', false);\n    montrerCarte('logCard', false);\n    montrerCarte('briefCard', false);\n    montrerCarte('gateUnlocked', false);");
+const jeuIntegreSurPlace = sasPalier7Html.includes('id="gateUnlocked"') &&
+                          sasPalier7Html.includes('id="epreuveHost"') &&
+                          sasPalier7Html.includes('window.NautilusLabyrinthe.init') &&
+                          sasPalier7Html.includes('labyrinthe-circulaire.js?v=16') &&
+                          sasPalier7Html.includes('23819161225.html');
+const sasBloqueMiniJeu = sasPalier7Html.includes('!window.NautilusSas.estDeverrouille(7)');
+const redirectionSecours = jeuPalier7Html.includes('22718151124.html');
 
-if (sasScelleeMasqueTeamEtLog && briefingRedirigeVersJeu && jeuDedieIndependant) {
-  console.log(`✓ [Sas scellé & Jeu indépendant] 22718151124.html masque teamCard/logCard en vue scellée et mène au briefing, palier7-jeu.html héberge le jeu dédié.`);
+if (sasScelleeMasqueTeamEtLog && jeuIntegreSurPlace && sasBloqueMiniJeu && redirectionSecours) {
+  console.log(`✓ [Architecture page unique & Sas scellé] 22718151124.html réunit sas scellé, briefing et mini-jeu sur la même URL avec verrouillage strict avant déverrouillage.`);
 } else {
-  console.error(`✗ [Sas scellé & Jeu indépendant] Configuration incomplète : sasScelleeMasqueTeamEtLog=${sasScelleeMasqueTeamEtLog}, briefingRedirigeVersJeu=${briefingRedirigeVersJeu}, jeuDedieIndependant=${jeuDedieIndependant}`);
+  console.error(`✗ [Architecture page unique] Configuration incomplète : sasScelleeMasqueTeamEtLog=${sasScelleeMasqueTeamEtLog}, jeuIntegreSurPlace=${jeuIntegreSurPlace}, sasBloqueMiniJeu=${sasBloqueMiniJeu}, redirectionSecours=${redirectionSecours}`);
   process.exit(1);
 }
 
