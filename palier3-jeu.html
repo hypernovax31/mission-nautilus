@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <meta name="theme-color" content="#020812" />
-  <title>Mission Nautilus — Palier 3 : Chasse aux Artefacts Fnac</title>
-  <meta name="description" content="Mini-jeu du Palier 3 de la Mission Nautilus : Chasse aux 5 artefacts en rayon Fnac au collimateur optique." />
+  <title>Mission Nautilus — Palier 3 : Artefnacts</title>
+  <meta name="description" content="Mini-jeu du Palier 3 de la Mission Nautilus : Artefnacts — Chasse aux 5 artefnacts en rayon Fnac au collimateur optique." />
   <meta name="screen-orientation" content="portrait">
   <meta name="x5-orientation" content="portrait">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -14,7 +14,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
   <link rel="stylesheet" href="css/palier2.css?v=27">
-  <link rel="stylesheet" href="css/photo-defi.css?v=3">
+  <link rel="stylesheet" href="css/palier3.css?v=11">
+  <link rel="stylesheet" href="css/photo-defi.css?v=11">
   <link rel="stylesheet" href="css/admin.css?v=14">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
@@ -24,7 +25,7 @@
 <div class="topbar">
   <div class="topbar-left">
     <button class="topbar-back" id="backBtn" type="button">🏠 Retour à l'accueil</button>
-    <div class="topbar-title" id="topPalierTitle">Palier 3 — Chasse aux Artefacts</div>
+    <div class="topbar-title" id="topPalierTitle">Palier 3 — Artefnacts</div>
   </div>
   <div class="topbar-info">
     <span>Équipage : <b id="topTeam">—</b></span>
@@ -56,10 +57,10 @@
     </div>
   </section>
 
-  <!-- MINI-JEU DÉDIÉ : CHASSE AUX ARTEFACTS FNAC -->
+  <!-- MINI-JEU DÉDIÉ : ARTEFNACTS -->
   <section class="card gate-unlocked epreuve-focus" id="gateUnlocked">
     <h2 class="card-h2-split" id="sasUnlockedTitle">
-      <span>PALIER 3 — CHASSE AUX ARTEFACTS FNAC</span>
+      <span>PALIER 3 — ARTEFNACTS</span>
     </h2>
     <div class="body">
       <div id="epreuveStatut" class="status-banner info" hidden></div>
@@ -78,7 +79,7 @@
 <script src="reserve-o2.js?v=9"></script>
 <script src="equipage-actif.js?v=11"></script>
 <script>if (window.EquipageActif) window.EquipageActif.init();</script>
-<script src="photo-defi.js?v=6"></script>
+<script src="photo-defi.js?v=7"></script>
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
 <script src="sonar-button.js?v=4" defer></script>
@@ -270,12 +271,12 @@ const LIEU_DESCRIPTION = "Le prochain sas (Palier 4) se trouve dans la zone Gami
     var equipe = (ident && !ident.isTest && ident.teamCode) ? (NOMS[ident.teamCode] || ident.teamCode) : 'Nemo';
     window.NautilusVictoire.afficher(host, {
       palier: 3,
-      mission: 'Palier 3',
+      mission: 'Palier 3 — Artefnacts',
       equipe: equipe,
       bravo: (ident && !ident.isTest) ? ident.name : 'Matelot Concepteur',
       stats: [
         { valeur: mm + ':' + ss, label: 'Temps utilisé' },
-        { valeur: '5/5', label: 'Artefacts capturés' }
+        { valeur: '5/5', label: 'Artefnacts capturés' }
       ],
       indication: LIEU_DESCRIPTION,
       labelSuivant: 'Palier 4',
@@ -297,8 +298,8 @@ const LIEU_DESCRIPTION = "Le prochain sas (Palier 4) se trouve dans la zone Gami
   function onVictoire(res) {
     partieEnCours = false;
     var duree = res && res.duree ? res.duree : (t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 0);
-    statut('🏆 <b>Palier 3 franchi !</b> Les 5 artefacts ont été identifiés dans les rayons de la Fnac.', 'success');
-    acte('valide les 5 artefacts de la chasse en magasin' + (duree ? ' en ' + duree + ' s' : ''), 'success');
+    statut('🏆 <b>Palier 3 franchi !</b> Les 5 artefnacts ont été identifiés dans les rayons de la Fnac.', 'success');
+    acte('valide les 5 artefnacts de la chasse en magasin' + (duree ? ' en ' + duree + ' s' : ''), 'success');
     propagerVictoire(res);
     afficherEcranVictoire(res);
   }
@@ -338,7 +339,7 @@ const LIEU_DESCRIPTION = "Le prochain sas (Palier 4) se trouve dans la zone Gami
   function demarrer(ident) {
     t0Partie = Date.now();
     partieEnCours = true;
-    statut('📸 <b>Viseur optique activé.</b> 3 minutes chrono pour capturer vos 5 artefacts en rayon Fnac !', 'info');
+    statut('📸 <b>Viseur optique activé.</b> 3 minutes chrono pour capturer vos 5 artefnacts en rayon Fnac !', 'info');
 
     var equipageCode = (ident && ident.teamCode) || localStorage.getItem('nautilusCurrentTeam') || 'NEMO';
 

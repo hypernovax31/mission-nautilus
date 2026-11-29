@@ -1221,7 +1221,7 @@
 
     // Structure HTML du viseur optique avec 5 étapes
     host.innerHTML =
-      '<div class="photo-mission">'
+      '<div class="photo-mission" style="display:flex;flex-direction:column;gap:12px;width:100%;max-width:580px;margin:0 auto;box-sizing:border-box;">'
       + '  <div class="photo-hud-top">'
       + '    <div class="photo-timer-box">'
       + '      <span class="photo-timer-ico">⏱️</span>'
@@ -1237,12 +1237,12 @@
       + '  </div>'
 
       + '  <div class="photo-defi-card" id="photoDefiCard">'
-      + '    <div class="photo-defi-kicker">CIBLE ACTUELLE — ARTEFACT <span id="defiNum">1</span>/5</div>'
+      + '    <div class="photo-defi-kicker">CIBLE ACTUELLE — ARTEFNACT <span id="defiNum">1</span>/5</div>'
       + '    <h3 class="photo-defi-title" id="defiTitle">Chargement…</h3>'
       + '  </div>'
 
-      + '  <div class="photo-viewfinder" id="photoViewfinder">'
-      + '    <video id="photoVideo" class="photo-video" playsinline webkit-playsinline autoplay muted style="position:absolute;top:0;left:0;right:0;bottom:0;inset:0;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;display:block!important;"></video>'
+      + '  <div class="photo-viewfinder" id="photoViewfinder" style="position:relative;width:100%;aspect-ratio:4/3;max-height:380px;min-height:220px;border-radius:18px;overflow:hidden;border:2px solid rgba(245,176,39,.55);background:#020810;box-sizing:border-box;">'
+      + '    <video id="photoVideo" class="photo-video" playsinline webkit-playsinline x5-playsinline autoplay muted disablePictureInPicture disableremoteplayback style="position:absolute;top:0;left:0;right:0;bottom:0;inset:0;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;display:block!important;pointer-events:none;"></video>'
       + '    <canvas id="photoCanvas" class="photo-canvas" hidden></canvas>'
       + '    <div class="photo-cam-off-overlay" id="photoCamOffOverlay" hidden>'
       + '      <span class="photo-cam-off-icon">📷</span>'
@@ -1269,11 +1269,11 @@
       + '      <button type="button" class="photo-tool-btn" id="btnTorche" title="Activer la torche">⚡ Flash : OFF</button>'
       + '    </div>'
       + '    <button type="button" class="photo-trigger-btn" id="btnTrigger">'
-      + '      <span class="trigger-core">📸 CAPTURER L’ARTEFACT</span>'
+      + '      <span class="trigger-core">📸 CAPTURER L’ARTEFNACT</span>'
       + '    </button>'
       + '  </div>'
 
-      + '  <div class="photo-feedback" id="photoFeedback" role="status">Cadrez l’artefact au centre du collimateur et appuyez sur Capturer.</div>'
+      + '  <div class="photo-feedback" id="photoFeedback" role="status">Cadrez l’artefnact au centre du collimateur et appuyez sur Capturer.</div>'
 
       + '  <div class="photo-emergency-sec">'
       + '    <button type="button" class="photo-btn-emergency" id="btnUrgence">'
@@ -1352,7 +1352,7 @@
           btnCamToggle.textContent = '📸 Caméra : ON';
           btnCamToggle.classList.add('is-active');
         }
-        feedbackEl.innerHTML = 'Cadrez l’artefact au centre du collimateur et appuyez sur Capturer.';
+        feedbackEl.innerHTML = 'Cadrez l’artefnact au centre du collimateur et appuyez sur Capturer.';
         feedbackEl.className = 'photo-feedback';
       } catch (err) {
         if (camOverlayEl) camOverlayEl.hidden = false;
@@ -1557,7 +1557,7 @@
         estMacroOptique = false;
         videoEl.style.transform = zoomNiveau > 1 ? 'scale(' + zoomNiveau + ')' : '';
         majLibelleBoutonMacro();
-        feedbackEl.innerHTML = 'Cadrez l’artefact au centre du collimateur et appuyez sur Capturer.';
+        feedbackEl.innerHTML = 'Cadrez l’artefnact au centre du collimateur et appuyez sur Capturer.';
         feedbackEl.className = 'photo-feedback';
       }
     });

@@ -153,7 +153,7 @@
   const STEPS = {
     start:{label:"Palier 1",next:"livres",time:0,errors:0,description:"Les sous-marins des équipages s'immergent depuis la surface. Votre équipage attend le feu vert pour plonger vers le Palier 1."},
     livres:{label:"Palier 2",next:"son",time:180,errors:6,description:"Plongée dans la pénombre des grandes profondeurs : les récits anciens guident les sous-marins sur la trace du submersible disparu."},
-    son:{label:"Palier 3",next:"zone51",time:180,errors:1,description:"Chasse acoustique dans les abysses : identifiez et capturez au collimateur optique les 5 artefacts du secteur."},
+    son:{label:"Palier 3",next:"zone51",time:180,errors:1,description:"Chasse acoustique dans les abysses : identifiez et capturez au collimateur optique les 5 artefnacts du secteur."},
     zone51:{label:"Palier 4",next:"occasion",time:300,errors:3,description:"Traque acoustique dans la fosse : le Nautilus est encerclé par 4 léviathans abyssaux. Localisez et neutralisez le Kraken, le Calmar, l'Anguille et la Manta."},
     occasion:{label:"Palier 5",next:"papeterie",time:240,errors:3,description:"Approche du plancher sous-marin : estimez le prix exact de 10 articles pour déverrouiller les propulseurs d'exploration."},
     papeterie:{label:"Palier 6",next:"drone",time:100,errors:3,description:"Épreuve de culture et de sciences sous-marines : 10 questions pointues sur Nemo, le Nautilus et les fonds océaniques (6s de réflexion après écriture)."},
@@ -594,7 +594,7 @@
       num: 3,
       stepId: 'son',
       label: 'Palier 3',
-      title: 'Chasse aux Artefacts Fnac',
+      title: 'Artefnacts',
       page: 'palier3-jeu.html',
       sasPage: '1831411720.html',
       nextPalierLabel: 'Palier 4',
@@ -602,7 +602,7 @@
       indication: "Le prochain sas (Palier 4) se trouve dans la zone Gaming / Périphériques. Le QR code veille sur la borne de tir.",
       statsWon: [
         { valeur: '03:15', label: 'Temps utilisé' },
-        { valeur: '5/5', label: 'Artefacts capturés' },
+        { valeur: '5/5', label: 'Artefnacts capturés' },
         { valeur: '100%', label: 'Signal sonore reconstitué' }
       ],
       causeLost: "Minuteur écoulé (3 min) — Temps limite dépassé"
@@ -1017,7 +1017,7 @@
     const notesParPalier = {
       start: 'morse interactif',
       livres: 'mots croisés',
-      son: 'chasse aux artefacts',
+      son: 'artefnacts',
       zone51: 'bataille navale sonar',
       occasion: 'le juste prix',
       papeterie: 'le grand quiz',
@@ -1076,7 +1076,7 @@
             <select id="admPopupPalierSel" style="flex:1;min-width:130px;padding:6px 8px;font-size:12px;background:#031424;color:#fff;border:1px solid #1c4b72;border-radius:6px">
               <option value="1">Palier 1 : Morse</option>
               <option value="2">Palier 2 : Mots Croisés</option>
-              <option value="3">Palier 3 : Artefacts</option>
+              <option value="3">Palier 3 : Artefnacts</option>
               <option value="4">Palier 4 : Bataille Sonar</option>
               <option value="5">Palier 5 : Juste Prix</option>
               <option value="6">Palier 6 : Grand Quiz</option>
@@ -1140,7 +1140,7 @@
               <select id="admScreenPalierSel" style="width:100%;padding:6px 8px;font-size:12px;background:#031424;color:#fff;border:1px solid #1c4b72;border-radius:6px">
                 <option value="1">Palier 1 : Transmission Morse</option>
                 <option value="2">Palier 2 : Mots Croisés</option>
-                <option value="3">Palier 3 : Chasse aux Artefacts</option>
+                <option value="3">Palier 3 : Artefnacts</option>
                 <option value="4">Palier 4 : Bataille Navale Sonar</option>
                 <option value="5">Palier 5 : Le Juste Prix</option>
                 <option value="6">Palier 6 : Le Grand Quiz</option>

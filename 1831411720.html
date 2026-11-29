@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <meta name="theme-color" content="#020812" />
-  <title>Mission Nautilus — Palier 3</title>
-  <meta name="description" content="Accès scellé et briefing du Palier 3 de la Mission Nautilus : le QR Code de la zone de recherche est la clé d'entrée." />
+  <title>Mission Nautilus — Palier 3 : Artefnacts</title>
+  <meta name="description" content="Accès scellé et briefing du Palier 3 : Artefnacts de la Mission Nautilus : le QR Code de la zone de recherche est la clé d'entrée." />
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
   <link rel="stylesheet" href="css/palier2.css?v=27">
-  <link rel="stylesheet" href="css/palier3.css?v=9">
+  <link rel="stylesheet" href="css/palier3.css?v=11">
   <link rel="stylesheet" href="css/admin.css?v=14">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
@@ -41,7 +41,7 @@
 <div class="topbar">
   <div class="topbar-left">
     <button class="topbar-back" id="backBtn" type="button">🏠 Retour à l'accueil</button>
-    <div class="topbar-title" id="topPalierTitle">Palier 3</div>
+    <div class="topbar-title" id="topPalierTitle">Palier 3 — Artefnacts</div>
   </div>
   <div class="topbar-info">
     <span>Équipage : <b id="topTeam">—</b></span>
@@ -51,7 +51,7 @@
 <main>
   <!-- SAS SCELLÉ : LA PORTE D'ACCÈS DU PALIER 3. -->
   <section class="card gate-hero" id="gateHero">
-    <h2 id="sasHeroTitle">PALIER 3 — ZONE SCELLÉE</h2>
+    <h2 id="sasHeroTitle">PALIER 3 — ARTEFNACTS (ZONE SCELLÉE)</h2>
     <div class="body">
       <div class="sas-scene">
         <div class="sas-head">
@@ -199,7 +199,7 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
 
   /* Configuration du Briefing du Capitaine pour le Palier 3 */
   window.NautilusBriefing.afficher($('briefHost'), {
-    intro: "« Bienvenue à bord, matelot ». Durant l’immersion secrète du Nautilus au sein des coursives de la Fnac, des reliques ont été disséminées. Retrouvez et capturez au collimateur optique 5 cibles précises dans le magasin.",
+    intro: "« Bienvenue à bord, matelot ». Durant l’immersion secrète du Nautilus au sein des coursives de la Fnac, 5 artefnacts ont été disséminés. Retrouvez et capturez au collimateur optique 5 artefnacts précis dans le magasin.",
     consignes: [
       { ico: '⏱️', warn: true, html: "<b>3 minutes chrono</b> pour la recherche dans le magasin." },
       { ico: '🎯', html: "<b>5 cibles uniques par équipe</b> — révélées une à une." },
