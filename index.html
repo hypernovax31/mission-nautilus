@@ -6967,6 +6967,12 @@ function qrDataUri(text, opts){
   }
 
   function renderGame(justUnlocked=false){
+    /* Bouton de l'en-tête : rouge « LANCER / REPRENDRE LA MISSION » dès que
+       le matelot est embarqué, « Reprendre la plongée » sinon (voir
+       majBoutonRepriseHaut). Placé AVANT tout retour : chaque état du
+       cockpit (embarquement, reprise, déconnexion, déblocage admin…)
+       resynchronise le bouton du haut. */
+    majBoutonRepriseHaut();
     const box=$('gameBox');
     if(!currentTeam){
       updateFinalMissionButton();
@@ -9506,6 +9512,56 @@ function qrDataUri(text, opts){
   }
 
 
+  /* ===== BOUTON « REPRENDRE LA MISSION » DE L'EN-TÊTE (matelot embarqué) =====
+     Matelot embarqué sur cet appareil (équipe + fiche en mémoire) : le
+     bouton « Reprendre la plongée » de l'en-tête (en haut à droite) devient
+     le bouton ROUGE « LANCER / REPRENDRE LA MISSION » — même libellé que le
+     bouton rouge du bas de la « CHAMBRE DE PILOTAGE » — et ne demande plus
+     de Code Matelot : il GLISSE jusqu'à ce bouton (defilerVersBoutonCockpit).
+     Hors embarquement, il reste « Reprendre la plongée » et glisse vers le
+     formulaire Code Matelot, comme avant. */
+  function majBoutonRepriseHaut(){
+    const btn = $('resumeMissionBtn');
+    if(!btn) return;
+    const embarque = !!(currentTeam && currentMatelot);
+    btn.classList.toggle('red', embarque);
+    btn.classList.toggle('ghost', !embarque);
+    btn.textContent = !embarque ? 'Reprendre la plongée'
+      : (currentTeam.currentStep === 'start' ? 'LANCER LA MISSION' : 'REPRENDRE LA MISSION');
+  }
+
+  /* Marge basse d'un iPhone sans bordure (zone du trait « home ») : lue via
+     une sonde CSS env(safe-area-inset-bottom), jamais codée en dur. */
+  function safeAreaBas(){
+    try{
+      const p = document.createElement('div');
+      p.style.cssText = 'position:fixed;left:-9999px;bottom:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
+      document.body.appendChild(p);
+      const v = parseFloat(getComputedStyle(p).paddingBottom) || 0;
+      p.remove();
+      return v;
+    }catch(e){ return 0; }
+  }
+
+  /* Glisse jusqu'au bouton rouge du cockpit et le laisse EN BAS DE L'ÉCRAN,
+     entièrement visible : son bord bas se cale à 24 px (+ zone safe-area)
+     du bas de la fenêtre. Si la page est trop courte pour aller jusque-là,
+     le navigateur s'arrête au pied de page : le bouton reste visible, un
+     peu plus haut. Sans bouton rouge au cockpit (remontée forcée, mission
+     accomplie, hors zone magasin), la glisse vise l'encart du cockpit. */
+  function defilerVersBoutonCockpit(){
+    const cible = $('cockpitMissionBtn') || document.querySelector('#gameBox .ck-launch');
+    if(!cible){
+      smartScroll($('gameCard'), true);
+      return;
+    }
+    const r = cible.getBoundingClientRect();
+    const y = Math.max(0, Math.round(window.pageYOffset + r.bottom - (window.innerHeight - 24 - safeAreaBas())));
+    if(Math.abs(y - window.pageYOffset) < 2) return;
+    try{ window.scrollTo({ top: y, behavior: 'smooth' }); }
+    catch(_){ window.scrollTo(0, y); }
+  }
+
   function launchMission(){
     startOceanAudio();
     const inp = $('memberName');
@@ -9518,6 +9574,9 @@ function qrDataUri(text, opts){
   $('launchMissionBtn')?.addEventListener('click', launchMission);
   $('resumeMissionBtn')?.addEventListener('click', () => {
     startOceanAudio();
+    /* Matelot embarqué : le bouton est le rouge « LANCER / REPRENDRE LA
+       MISSION » → glisse jusqu'au bouton rouge du cockpit, en bas d'écran. */
+    if(currentTeam && currentMatelot){ defilerVersBoutonCockpit(); return; }
     const input = $('matelotCodeInput');
     if(input){ try{ input.focus({preventScroll:true}); input.select(); }catch(e){ try{ input.focus(); }catch(_){} } }
     smartScroll(document.getElementById('retrouverEquipage'), true);
@@ -9531,6 +9590,9 @@ function qrDataUri(text, opts){
     startOceanAudio();
     smartScroll(document.getElementById('oxygenPanel'), true);
   });
+  /* État initial du bouton de l'en-tête (la reprise de session et chaque
+     rendu du cockpit le resynchronisent ensuite via renderGame). */
+  majBoutonRepriseHaut();
 
 
   /* Delegation globale pour les boutons QR / Notes / Copier du dernier matelot inscrit */
