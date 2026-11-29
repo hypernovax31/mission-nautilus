@@ -64,7 +64,7 @@
   var TEAM_STYLES = {
     NEMO:     { tint: '#0a4fd8', glow: '0,105,255' },
     NAUTILUS: { tint: '#138046', glow: '49,251,142' },
-    ARONNAX:  { tint: '#924d06', glow: '252,146,51' },
+    ARONNAX:  { tint: '#D9A93C', glow: '217,169,60' },  /* jaune moutarde clair */
     NEDLAND:  { tint: '#9f0e3d', glow: '250,42,103' },
     BALEINE:  { tint: '#0f6a6b', glow: '37,191,193' },
     TRITON:   { tint: '#71770b', glow: '225,236,36' },

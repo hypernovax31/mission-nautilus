@@ -393,17 +393,20 @@
        l'encart. Sa couleur est celle de l'équipage (teinte posée par le JS
        via --team-tint / --team-glow, mêmes valeurs que les cartes d'équipe) :
        le matelot reconnaît son bord d'un coup d'œil. Repli vert historique
-       si aucune teinte n'est posée. Le nom et l'équipage ressortent en doré. */
+       si aucune teinte n'est posée. Le nom et l'équipage ressortent en doré.
+       --team-ink / --team-ink-b : couleur du texte et de ses <b>, posées par
+       le JS selon l'équipage (blanc + doré par défaut ; brun foncé sur le
+       moutarde clair d'Aronnax, sinon illisible). */
     .matelot-welcome{
       display:flex;align-items:center;gap:12px;
       margin:0 0 14px;padding:14px 16px;border-radius:12px;
       background:
         linear-gradient(135deg, rgba(var(--team-glow,7,92,57),.22), transparent 55%),
         var(--team-tint,#075c39);
-      color:#fff;font-size:clamp(17px,2.6vw,20px);font-weight:900;line-height:1.3;
+      color:var(--team-ink,#fff);font-size:clamp(17px,2.6vw,20px);font-weight:900;line-height:1.3;
       box-shadow:0 8px 18px rgba(var(--team-glow,7,92,57),.30);
     }
-    .matelot-welcome b{color:#ffe2a0}
+    .matelot-welcome b{color:var(--team-ink-b,#ffe2a0)}
     .matelot-welcome-ico{flex:0 0 auto;font-size:28px;line-height:1;text-shadow:0 2px 6px rgba(0,0,0,.3)}
     .matelot-welcome-txt{flex:1 1 auto;min-width:0}
     /* Invitation a aller voir son equipage sur le sonar. Volontairement
@@ -1431,7 +1434,7 @@
     .ck-plate-badge{
       flex:0 0 auto;width:46px;height:46px;border-radius:50%;
       display:flex;align-items:center;justify-content:center;
-      background:var(--team-tint,#c9973f);color:#fff;
+      background:var(--team-tint,#c9973f);color:var(--team-ink,#fff);
       font-weight:1000;font-size:22px;line-height:1;
       box-shadow:0 0 0 2px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.30),0 4px 12px rgba(0,0,0,.5);
     }
