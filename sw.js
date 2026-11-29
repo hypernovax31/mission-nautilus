@@ -1,6 +1,6 @@
 // Service worker minimal pour PWA Mission Nautilus
 // Pages : network-first ; code et styles : cache avec revalidation en fond.
-const CACHE_NAME = 'nautilus-v463';
+const CACHE_NAME = 'nautilus-v464';
 const PRECACHE = [
   './',
   './index.html',
@@ -214,20 +214,16 @@ async function remplirPrecache() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    await remplirPrecache();
-    // L'accueil affiche un bandeau de mise a jour, sans recharger le joueur.
-    await self.skipWaiting();
-  })());
+  self.skipWaiting();
+  event.waitUntil(remplirPrecache());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    // Supprimer impérativement tous les anciens caches nautilus périmés
+    // Supprimer impérativement tous les anciens caches périmés
     await Promise.all(
-      keys.filter((k) => k.startsWith('nautilus-v') && k !== CACHE_NAME)
-        .map((k) => caches.delete(k))
+      keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
