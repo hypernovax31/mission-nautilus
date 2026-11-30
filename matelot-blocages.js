@@ -25,20 +25,29 @@
    STRICTEMENT identique à palier1/index (nom en majuscules, sans
    accents ni séparateurs).
 
-   Hors ligne ou sans Code Matelot : identiteCourante() renvoie null
-   et la page retombe sur son comportement historique (blocage LOCAL
-   à l'appareil). Ce repli ne concerne QUE les joueurs anonymes :
-   il n'est JAMAIS lu pour un matelot identifié — sinon le collègue
-   anonyme qui a échoué sur le poste bloquerait tout le monde, ce
-   qui est exactement le bug résolu ici.
+    Hors ligne ou sans Code Matelot : identiteCourante() renvoie null
+    et la page retombe sur son comportement historique (blocage LOCAL
+    à l'appareil). Ce repli ne concerne QUE les joueurs anonymes :
+    il n'est JAMAIS lu pour un matelot identifié — sinon le collègue
+    anonyme qui a échoué sur le poste bloquerait tout le monde, ce
+    qui est exactement le bug résolu ici.
 
-   Utilisation :
-     <script src="matelot-blocages.js?v=1"></script>
-     const moi   = await NautilusBlocages.identiteCourante();
-     const bloc  = await NautilusBlocages.blocageActif(moi);
-     const pose  = await NautilusBlocages.poserBlocage(moi, 'raison');
-     const leves = await NautilusBlocages.leverBlocages(equipage, 'livres');
-   ============================================================= */
+    ABANDON (Paliers 2 → 7) : quitter un mini-jeu EN COURS est sanctionné
+    comme 3 erreurs (même barème). Sortie par un bouton : la garde de
+    sortie attend la consignation du blocage avant de naviguer. Page
+    fermée / application tuée : note locale, pénalité appliquée à la
+    prochaine ouverture d'un palier (voir « ABANDON D'UN MINI-JEU »).
+
+    Utilisation :
+      <script src="matelot-blocages.js?v=4"></script>
+      const moi   = await NautilusBlocages.identiteCourante();
+      const bloc  = await NautilusBlocages.blocageActif(moi);
+      const pose  = await NautilusBlocages.poserBlocage(moi, 'raison');
+      const leves = await NautilusBlocages.leverBlocages(equipage, 'livres');
+      NautilusBlocages.installerGardeSortie({ palier, message, estEnCours,
+                                              penaliser, apercuAdminAutorise });
+      await NautilusBlocages.appliquerAbandonEnAttente();   // avant blocageActif
+    ============================================================= */
 (function () {
   'use strict';
 
@@ -163,8 +172,13 @@
      passage. Rejeter le matelot, comme le ferait une égalité stricte,
      le renverrait vers le repli local — précisément le verrou que ce
      module supprime. */
-  async function identiteCourante() {
-    var code = codeMatelotCourant();
+  async function identiteCourante() { return identitePourCode(codeMatelotCourant(), true); }
+
+  /* Même résolution pour un code PRÉCIS (l'abandon différé note le code du
+     matelot qui a quitté la page : c'est LUI qui doit être sanctionné, même
+     si un collègue utilise l'appareil entre-temps). corrigerEquipe = false :
+     on ne touche pas à l'équipage mémorisé sur l'appareil. */
+  async function identitePourCode(code, corrigerEquipe) {
     if (!code) return null;
     if (code === CODE_TEST) {
       /* RÈGLE : le compte fantôme TEST ne fait JAMAIS partie d'un
@@ -191,7 +205,7 @@
     if (!fiche || !fiche.name) return null;
     var equipe = normalize(fiche.teamCode || teamCode);
     if (!equipe) return null;
-    if (equipe !== teamCode) {
+    if (corrigerEquipe && equipe !== teamCode) {
       try { localStorage.setItem('nautilusCurrentTeam', equipe); } catch (e) {}
     }
     return { code: code, name: normalize(fiche.name),
@@ -276,9 +290,151 @@
     } catch (e) { return 0; }
   }
 
+  /* ================= ABANDON D'UN MINI-JEU (Paliers 2 → 7) =================
+     RÈGLE DU JEU : quitter un mini-jeu EN COURS est un ABANDON — même
+     sanction que 3 erreurs (barème commun ci-dessus : 1 h, 2 h, 4 h, 8 h,
+     12 h, 24 h, remis à zéro chaque jour), blocage PERSONNEL du matelot.
+     Deux cas, deux mécanismes :
+       • SORTIE par un bouton / lien de la page (garde de sortie) : la page
+         confirme, affiche l'écran de défaite, puis ON ATTEND que le blocage
+         soit consigné dans Firestore (4 s au plus) avant de laisser partir
+         la navigation. Avant, l'écriture partait en même temps que la
+         navigation et sautait le plus souvent.
+       • PAGE FERMÉE / APPLICATION TUÉE : impossible d'attendre une écriture
+         réseau. On NOTE l'abandon sur l'appareil (localStorage, synchrone,
+         fiable) et la pénalité est APPLIQUÉE À LA PROCHAINE OUVERTURE D'UN
+         PALIER (appliquerAbandonEnAttente : lancé au chargement de ce module
+         sur chaque palier, et attendu par les pages avant leur vérification
+         de blocage — le matelot retrouve alors son écran « remontée en
+         surface » avec la bonne durée).
+     Jamais en mode test (ZZZZ-0000) ni en aperçu organisateur. */
+  var CLE_ABANDON = 'nautilusAbandonEnAttente';
+  var ABANDON_MAX_AGE_MS = 24 * 3600e3;   /* au-delà : note périmée, on la jette */
+
+  function lireAbandonLocal() {
+    try {
+      var brut = localStorage.getItem(CLE_ABANDON);
+      if (!brut) return null;
+      var o = JSON.parse(brut);
+      return (o && typeof o === 'object' && o.at && o.code) ? o : null;
+    } catch (e) { return null; }
+  }
+  function effacerAbandonLocal() { try { localStorage.removeItem(CLE_ABANDON); } catch (e) {} }
+
+  /* Note SYNCHRONE d'un abandon sur l'appareil (la page est en train de se
+     fermer). Uniquement pour un matelot identifié : le compte test ne compte
+     pas, et le joueur anonyme garde le repli local de sa page.
+     Renvoie false quand rien n'a été noté (anonyme, test, stockage plein). */
+  function noterAbandonLocal(o) {
+    o = o || {};
+    var code = codeMatelotCourant();
+    if (!code || code === CODE_TEST) return false;
+    var note = { palier: o.palier || 0, motif: o.motif || 'sortie_jeu', at: Date.now(), code: code, equipe: equipeCourante() };
+    try { localStorage.setItem(CLE_ABANDON, JSON.stringify(note)); return true; }
+    catch (e) { return false; }
+  }
+
+  var _abandonEnCours = null;
+  /* Applique la note d'abandon laissée sur cet appareil (si elle a moins de
+     24 h et que son matelot existe encore) : consigne le blocage selon le
+     barème, journalise, puis jette la note. Renvoie { applique:true, hours,
+     lockedUntil, ident, palier } ; { applique:false, enAttente:true } si
+     l'écriture a échoué (hors ligne) — la note reste pour la prochaine
+     occasion ; { applique:false } sans note. Les appels simultanés (module
+     au chargement + page au « PRENDRE LES COMMANDES ») partagent la même
+     promesse : un abandon n'est JAMAIS compté deux fois. */
+  function appliquerAbandonEnAttente() {
+    if (_abandonEnCours) return _abandonEnCours;
+    /* Sans note : réponse immédiate, sans occuper le verrou (sinon un appel
+       juste après le chargement attendait la fin du contrôle initial). */
+    if (!lireAbandonLocal()) return Promise.resolve({ applique: false });
+    _abandonEnCours = (async function () {
+      var note = lireAbandonLocal();
+      if (!note) return { applique: false };
+      if (Date.now() - Number(note.at) > ABANDON_MAX_AGE_MS) { effacerAbandonLocal(); return { applique: false, perimee: true }; }
+      var ident = await identitePourCode(String(note.code), false);
+      if (!ident || ident.isTest) { effacerAbandonLocal(); return { applique: false, sansIdentite: true }; }
+      try {
+        var r = await poserBlocage(ident, note.motif || 'sortie_jeu');
+        effacerAbandonLocal();
+        try {
+          var J = window.JournalDeBord;
+          var heure = new Date(Number(note.at)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+          if (J && J.addActe) J.addActe('a abandonné le Palier ' + (note.palier || '?') + ' (quitté à ' + heure + ') — remonte en surface (' + r.hours + ' h)', 'danger', ident.name);
+          if (J && J.addLogEntry) J.addLogEntry('⏈ Abandon consigné : <b>' + ident.name + '</b> a quitté le Palier ' + (note.palier || '?') + ' en cours de partie — remontée en surface de ' + r.hours + ' h (barème commun).', 'warning');
+        } catch (e) {}
+        return { applique: true, hours: r.hours, lockedUntil: r.lockedUntil, ident: ident, palier: note.palier };
+      } catch (e) {
+        return { applique: false, enAttente: true };
+      }
+    })().then(function (r) { _abandonEnCours = null; return r; }, function () { _abandonEnCours = null; return { applique: false, enAttente: true }; });
+    return _abandonEnCours;
+  }
+
+  /* GARDE DE SORTIE — installée par chaque page de mini-jeu (Paliers 2 → 7) :
+       NautilusBlocages.installerGardeSortie({
+         palier: 3,
+         message: '⚠️ Quitter le mini-jeu en cours…',
+         estEnCours: function () { return partieEnCours; },
+         apercuAdminAutorise: apercuAdminAutorise,
+         penaliser: function () { partieEnCours = false; return declencherBlocage('sortie_jeu'); },
+         surFermetureAnonyme: function () { … repli local de la page … }   (facultatif)
+       });
+     • window.NautilusGardeSortie : palier-sas.js (bouton « 🏠 Retour à
+       l'accueil ») lui demande la permission AVANT de naviguer — sans cela
+       la navigation partait avant même la confirmation ;
+     • « btnSortieJeu » (lien de sortie du bas de page) : même traitement ;
+     • pagehide / beforeunload : note d'abandon locale (pénalité à la
+       prochaine ouverture d'un palier), repli local de la page pour le
+       joueur anonyme. */
+  function installerGardeSortie(opts) {
+    opts = opts || {};
+    var estEnCours = typeof opts.estEnCours === 'function' ? opts.estEnCours : function () { return false; };
+    var estApercu = typeof opts.apercuAdminAutorise === 'function' ? opts.apercuAdminAutorise : function () { return false; };
+    function naviguer() {
+      try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}
+      location.href = opts.urlSortie || 'index.html?ecoutille=0';
+    }
+    function fermeture() {
+      if (!estEnCours() || estApercu()) return;
+      if (!noterAbandonLocal({ palier: opts.palier || 0, motif: opts.motif || 'sortie_jeu' })) {
+        if (typeof opts.surFermetureAnonyme === 'function') opts.surFermetureAnonyme();
+      }
+    }
+    window.addEventListener('pagehide', fermeture);
+    window.addEventListener('beforeunload', fermeture);
+    /* Renvoie true quand la navigation peut suivre son cours, false quand
+       elle doit s'arrêter : matelot resté au jeu, ou abandon en cours de
+       consignation (la garde naviguera elle-même ensuite). */
+    function demander(e) {
+      if (!estEnCours()) return true;
+      if (!window.confirm(opts.message || "⚠️ Quitter le mini-jeu en cours entraîne la remontée immédiate en surface (blocage matelot). Confirmez-vous l’abandon ?")) {
+        if (e && e.preventDefault) e.preventDefault();
+        return false;
+      }
+      if (e && e.preventDefault) e.preventDefault();
+      var debut = Date.now(), parti = false, ecriture = null;
+      try { ecriture = typeof opts.penaliser === 'function' ? opts.penaliser() : null; } catch (err) { ecriture = null; }
+      function partir() { if (parti) return; parti = true; naviguer(); }
+      /* On attend la consignation du blocage (4 s au plus) et l'on laisse
+         l'écran de défaite visible au moins 1,2 s : le matelot voit sa
+         remontée en surface avant de retrouver l'accueil. */
+      Promise.resolve(ecriture).catch(function () {}).then(function () {
+        setTimeout(partir, Math.max(0, 1200 - (Date.now() - debut)));
+      });
+      setTimeout(partir, 4000);
+      return false;
+    }
+    window.NautilusGardeSortie = demander;
+    var btnSortie = document.getElementById('btnSortieJeu');
+    if (btnSortie) btnSortie.addEventListener('click', function (e) { demander(e); });
+    return { demander: demander, fermeture: fermeture };
+  }
+
   window.NautilusBlocages = {
     db: db,
     identiteCourante: identiteCourante,
+    identitePourCode: identitePourCode,
     blocageActif: blocageActif,
     poserBlocage: poserBlocage,
     leverBlocages: leverBlocages,
@@ -287,6 +443,15 @@
     cleJour: cleJour,
     estAujourdhui: estAujourdhui,
     memberKey: memberKey,
+    lireAbandonLocal: lireAbandonLocal,
+    noterAbandonLocal: noterAbandonLocal,
+    appliquerAbandonEnAttente: appliquerAbandonEnAttente,
+    installerGardeSortie: installerGardeSortie,
     CODE_TEST: CODE_TEST
   };
+
+  /* Dès l'ouverture du palier : une note d'abandon laissée en fermant la
+     page précédente est consignée tout de suite (silencieusement ; la page
+     l'attend aussi avant sa vérification de blocage). */
+  appliquerAbandonEnAttente();
 })();

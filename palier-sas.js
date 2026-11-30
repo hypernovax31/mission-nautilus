@@ -367,7 +367,16 @@
     /* ---------- Câblage ---------- */
     try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}
     var backBtn = $('backBtn');
-    if (backBtn) backBtn.addEventListener('click', function () {
+    if (backBtn) backBtn.addEventListener('click', function (e) {
+      /* GARDE DE SORTIE (matelot-blocages.js, Paliers 2 → 7) : en pleine
+         partie, quitter est un ABANDON. La page retient la navigation —
+         confirmation, écran de défaite, blocage consigné (4 s max) — puis
+         navigue elle-même. Sans ce branchement, la navigation partait avant
+         même la confirmation et la pénalité n'était jamais appliquée. */
+      if (typeof window.NautilusGardeSortie === 'function' && window.NautilusGardeSortie(e) === false) {
+        if (e && e.preventDefault) e.preventDefault();
+        return;
+      }
       try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}
       location.href = 'index.html?ecoutille=0';
     });

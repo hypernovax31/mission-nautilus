@@ -208,7 +208,7 @@
 <!-- SAS « ZONE SCELLÉE », code COMMUN à tous les paliers ≥ 2 :
      le QR Code de la zone de recherche est OBLIGATOIRE avant tout
      accès au mini-jeu. Toute la logique vit dans palier-sas.js. -->
-<script src="palier-sas.js?v=13"></script>
+<script src="palier-sas.js?v=14"></script>
 <!-- BRIEFING DU CAPITAINE, code COMMUN à tous les paliers ≥ 2 :
      la vue d'explication immersive du thème (SANS dévoiler le
      contenu) entre la ZONE SCELLÉE et le mini-jeu — mise en page du
@@ -218,7 +218,7 @@
 <!-- Blocages PERSONNELS des matelots — code COMMUN à tous les paliers :
      3 erreurs = remise en surface de CE matelot, consignée dans le
      document Firestore de son équipage, JAMAIS dans le seul appareil. -->
-<script src="matelot-blocages.js?v=3"></script>
+<script src="matelot-blocages.js?v=4"></script>
 <!-- Réserve d'oxygène (jauge du haut) : commune à tous les paliers,
      s'injecte toute seule en tête de <main> (mêmes styles que le
      Palier 1, css/palier1.css). -->
@@ -284,6 +284,7 @@
      Palier 1) : chrono qui démarre avec la grille, compteur d'erreurs. */
   var t0Partie = null;
   var nbErreurs = 0;
+  var _partieEnCours = false;   /* grille armée et non terminée : la quitter = ABANDON (règle commune aux paliers) */
 
   var MOTS = [
     { num: 1, dir: 'h', row: 0, col: 2, reponse: 'STEELBOOK', secteur: 'rayon', definition: "Coffret plat à deux volets, trempé contre l'oubli, dont la surface polie renvoie au possesseur son propre visage avant de lui concéder l'accès à la fiction qu'il abrite." },
@@ -431,18 +432,18 @@
     if (carte) carte.classList.toggle('epreuve-focus', !visible);
   }
 
-  function afficherBlocage(jusqua, nom, hours, equipe) {
+  function afficherBlocage(jusqua, nom, hours, equipe, motif) {
     afficherVueEpreuve();
     var host = $('mcHost');
     if (host && window.NautilusDefaite) {
       window.NautilusDefaite.afficher(host, {
         palier: 2,
-        motif: 'erreurs',
+        motif: motif || 'erreurs',
         nom: nom,
         jusqua: jusqua,
         hours: hours,
         equipe: equipe,
-        details: '3 erreurs au Palier 2'
+        details: motif === 'sortie_jeu' ? 'Abandon de la plongée — grille quittée en cours de partie' : '3 erreurs au Palier 2'
       });
     }
   }
@@ -474,7 +475,9 @@
   /* 3 erreurs atteintes : le blocage est PERSONNEL quand le matelot est
      identifié (Code Matelot) — sinon repli historique LOCAL à
      l'appareil, réservé aux joueurs anonymes. */
-  function declencherBlocage() {
+  function declencherBlocage(motif) {
+    _partieEnCours = false;
+    motif = motif || 'erreurs';
     jouerSonDefaite();
     var maintenant = Date.now();
     var jusquaDefaut = maintenant + BLOCAGE_MS;
@@ -487,33 +490,35 @@
     })() || 'Nemo';
 
     // Affichage IMMÉDIAT synchrone de la page de défaite
-    afficherBlocage(jusquaDefaut, nomLocal, 1, equipeLocale);
+    afficherBlocage(jusquaDefaut, nomLocal, 1, equipeLocale, motif);
 
     if (apercuAdminAutorise()) {
       journal('ℹ️ Aperçu organisateur : écran de défaite affiché (aucun blocage réel enregistré).', 'info');
-      return;
+      return Promise.resolve(null);
     }
-    monIdentite().then(function (ident) {
+
+    return monIdentite().then(function (ident) {
       if (ident && ident.isTest) {
         journal('🧪 Mode concepteur : écran de défaite affiché pour ' + ident.name + ' (aucun blocage en test).', 'info');
-        return;
+        return null;
       }
       if (ident) {
-        window.NautilusBlocages.poserBlocage(ident, 'mots_croises_too_many_errors')
+        return window.NautilusBlocages.poserBlocage(ident, motif === 'sortie_jeu' ? 'mots_croises_abandon' : 'mots_croises_too_many_errors')
           .then(function (r) {
-            afficherBlocage(r.lockedUntil, ident.name, r.hours, ident.teamCode);
-            acte('3 erreurs — remonte en surface (' + r.hours + ' h)', 'danger', ident.name);
+            afficherBlocage(r.lockedUntil, ident.name, r.hours, ident.teamCode, motif);
+            acte((motif === 'sortie_jeu' ? 'abandonne la plongée' : '3 erreurs') + ' — remonte en surface (' + r.hours + ' h)', 'danger', ident.name);
+            return r;
           })
           .catch(function () {
             _blocageSession = jusquaDefaut;
-            afficherBlocage(_blocageSession, ident.name, 1, ident.teamCode);
+            afficherBlocage(_blocageSession, ident.name, 1, ident.teamCode, motif);
             journal('⚠️ Blocage personnel non inscrit (connexion ?) — il vaut pour cette session seulement.', 'warning');
+            return null;
           });
-        return;
       }
       try { localStorage.setItem(CLE_BLOCAGE_ANONYME, String(jusquaDefaut)); } catch (e) {}
-      acte('3 erreurs — remonte en surface (1 h)', 'danger');
-    }).catch(function () {});
+      acte((motif === 'sortie_jeu' ? 'abandonne la plongée' : '3 erreurs') + ' — remonte en surface (1 h)', 'danger');
+    }).catch(function () { return null; });
   }
 
   /* ============ GRILLE PARTAGÉE DE L'ÉQUIPAGE ============
@@ -679,6 +684,7 @@
   }
 
   function onVictoire() {
+    _partieEnCours = false;
     /* PAGE VICTOIRE : les blocs « ⚓ ÉQUIPAGE ACTIF EN PLONGÉE » et
        « 📜 JOURNAL DE BORD » sont RETIRÉS (demande capitaine) — seule
        la carte de l'épreuve reste, en scène unique (epreuve-focus),
@@ -715,6 +721,8 @@
       return;
     }
     if (!apercuAdminAutorise()) {
+      /* Abandon noté en fermant un palier : pénalité consignée AVANT la vérification. */
+      await window.NautilusBlocages.appliquerAbandonEnAttente();
       var ident = await monIdentite();
       /* Concepteur (ident.isTest) : AUCUN blocage n'est jamais posé ni
          lu — le testeur joue chaque palier sans bride. */
@@ -761,6 +769,7 @@
       var champsT0 = { t0: t0Partie, by: (identPartage && identPartage.name) || '' };
       ecrireGrilleEquipe(champsT0);
     }
+    _partieEnCours = true;
     window.NautilusMotsCroises.init($('mcHost'), {
       mots: MOTS,
       maxErreurs: 3,
@@ -780,6 +789,25 @@
     });
   }
 
+  /* SORTIE DE JEU = ABANDON — règle commune aux Paliers 2 → 7 (code partagé
+     dans matelot-blocages.js) : « 🏠 Retour à l'accueil » (palier-sas.js
+     demande la permission à la garde) et le lien de sortie du bas passent
+     par la même confirmation ; l'écran de défaite s'affiche, le blocage est
+     consigné (4 s max) PUIS la navigation part. Page fermée ou application
+     tuée en pleine partie : note locale, pénalité (barème commun) appliquée
+     à la prochaine ouverture d'un palier. */
+  window.NautilusBlocages.installerGardeSortie({
+    palier: 2,
+    message: "⚠️ Quitter la grille en cours entraîne la remontée immédiate en surface (blocage matelot). Confirmez-vous l’abandon ? Les mots déjà trouvés restent acquis à l’équipage.",
+    estEnCours: function () { return _partieEnCours; },
+    apercuAdminAutorise: apercuAdminAutorise,
+    penaliser: function () { _partieEnCours = false; return declencherBlocage('sortie_jeu'); },
+    surFermetureAnonyme: function () {
+      if (enModeTest()) return;
+      try { localStorage.setItem(CLE_BLOCAGE_ANONYME, String(Date.now() + BLOCAGE_MS)); } catch (e) {}
+    }
+  });
+
   /* ============ BRIEFING DU CAPITAINE (vue du milieu) ============
      Règle de TOUTE la mission (Palier 2 → final) : APRÈS la ZONE
      SCELLÉE (déverrouillage par QR Code) et AVANT la page qui joue au
@@ -794,7 +822,8 @@
     consignes: [
       { ico: '✍️', html: "<b>" + MOTS.length + " mots à retrouver</b> — chaque définition cache un article de vos rayons." },
       { ico: '⏱️', html: "<b>Plongée en mer calme</b> : aucun chronomètre pour répondre." },
-      { ico: '🚨', warn: true, html: "<b>3 erreurs maximum</b> : la 3ème erreur allume tous les voyants et provoque la remontée en surface — un équipier prend le relais et retrouve la grille avec les mots déjà trouvés." }
+      { ico: '🚨', warn: true, html: "<b>3 erreurs maximum</b> : la 3ème erreur allume tous les voyants et provoque la remontée en surface — un équipier prend le relais et retrouve la grille avec les mots déjà trouvés." },
+      { ico: '🚪', warn: true, html: "<b>Quitter la grille en cours = abandon</b> : remontée immédiate en surface, même barème que pour les erreurs — un équipier prend le relais." }
     ],
     cta: '⚓ PRENDRE LES COMMANDES',
     onDepart: function () {

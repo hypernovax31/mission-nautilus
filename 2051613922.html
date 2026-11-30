@@ -163,12 +163,12 @@
 <script src="son-partage.js?v=2"></script>
 <script src="journal-bord.js?v=6"></script>
 <!-- SAS « ZONE SCELLÉE », code COMMUN à tous les paliers ≥ 2. -->
-<script src="palier-sas.js?v=13"></script>
+<script src="palier-sas.js?v=14"></script>
 <!-- BRIEFING DU CAPITAINE, code COMMUN à tous les paliers ≥ 2. -->
 <script src="palier-briefing.js?v=5"></script>
 <script>window.NautilusSas.init(5);</script>
 <!-- Blocages PERSONNELS des matelots — code COMMUN à tous les paliers. -->
-<script src="matelot-blocages.js?v=3"></script>
+<script src="matelot-blocages.js?v=4"></script>
 <!-- Réserve d'oxygène (jauge du haut), commune à tous les paliers. -->
 <script src="reserve-o2.js?v=9"></script>
 <!-- Équipage actif en plongée, commun à tous les paliers. -->
@@ -339,29 +339,30 @@ const ZONE_RECHERCHE_HINT = "…… (en attente d’indication par l’admin)";
 
     if (apercuAdminAutorise()) {
       journal('ℹ️ Aperçu organisateur : écran de défaite affiché (aucun blocage réel enregistré).', 'info');
-      return;
+      return Promise.resolve(null);
     }
 
-    monIdentite().then(function (ident) {
+    return monIdentite().then(function (ident) {
       if (ident && ident.isTest) {
         journal('🧪 Mode concepteur : écran de défaite affiché pour ' + ident.name + ' (aucun blocage en test).', 'info');
-        return;
+        return null;
       }
       if (ident) {
-        window.NautilusBlocages.poserBlocage(ident, motif)
+        return window.NautilusBlocages.poserBlocage(ident, motif)
           .then(function (r) {
             afficherBlocage(r.lockedUntil, ident.name, motif, r.hours, ident.teamCode);
             acte('échec au Juste Prix (' + motif + ') — remonte en surface (' + r.hours + ' h)', 'danger', ident.name);
+            return r;
           })
           .catch(function () {
             _blocageSession = jusquaDefaut;
             afficherBlocage(_blocageSession, ident.name, motif, 1, ident.teamCode);
             journal('⚠️ Blocage personnel non inscrit (connexion ?) — il vaut pour cette session seulement.', 'warning');
+            return null;
           });
-        return;
       }
       try { localStorage.setItem(CLE_BLOCAGE_ANONYME, String(jusquaDefaut)); } catch (e) {}
-    }).catch(function () {});
+    }).catch(function () { return null; });
   }
 
   async function propagerVictoire() {
@@ -467,6 +468,8 @@ const ZONE_RECHERCHE_HINT = "…… (en attente d’indication par l’admin)";
     }
     var ident = null;
     if (!apercuAdminAutorise()) {
+      /* Abandon noté en fermant un palier : pénalité consignée AVANT la vérification. */
+      await window.NautilusBlocages.appliquerAbandonEnAttente();
       ident = await monIdentite();
       if (ident && !ident.isTest) {
         var bloc = await window.NautilusBlocages.blocageActif(ident);
@@ -506,40 +509,22 @@ const ZONE_RECHERCHE_HINT = "…… (en attente d’indication par l’admin)";
     });
   }
 
-  function intercepterSortie(e) {
-    if (partieEnCours) {
-      var conf = confirm("⚠️ Quitter le mini-jeu en cours entraîne la remontée immédiate en surface (blocage matelot). Confirmez-vous l’abandon ?");
-      if (conf) {
-        declencherBlocage('sortie_jeu');
-      } else {
-        if (e) e.preventDefault();
-        return false;
-      }
-    }
-  }
-
-  var btnAccueilTop = $('backBtn');
-  if (btnAccueilTop) {
-    btnAccueilTop.addEventListener('click', function (e) {
-      if (partieEnCours) {
-        if (!intercepterSortie(e)) return;
-      }
-      location.href = 'index.html?ecoutille=0';
-    });
-  }
-
-  var btnAccueilBas = $('btnSortieJeu');
-  if (btnAccueilBas) {
-    btnAccueilBas.addEventListener('click', function (e) {
-      if (partieEnCours) {
-        if (!intercepterSortie(e)) return;
-      }
-    });
-  }
-
-  window.addEventListener('beforeunload', function () {
-    if (partieEnCours && !apercuAdminAutorise()) {
-      declencherBlocage('sortie_jeu');
+  /* SORTIE DE JEU = ABANDON — règle commune aux Paliers 2 → 7 (code partagé
+     dans matelot-blocages.js) : « 🏠 Retour à l'accueil » (palier-sas.js
+     demande la permission à la garde) et le lien de sortie du bas passent
+     par la même confirmation ; l'écran de défaite s'affiche, le blocage est
+     consigné (4 s max) PUIS la navigation part. Page fermée ou application
+     tuée en pleine partie : note locale, pénalité (barème commun) appliquée
+     à la prochaine ouverture d'un palier. */
+  window.NautilusBlocages.installerGardeSortie({
+    palier: 5,
+    message: "⚠️ Quitter le mini-jeu en cours entraîne la remontée immédiate en surface (blocage matelot). Confirmez-vous l’abandon ?",
+    estEnCours: function () { return partieEnCours; },
+    apercuAdminAutorise: apercuAdminAutorise,
+    penaliser: function () { partieEnCours = false; return declencherBlocage('sortie_jeu'); },
+    surFermetureAnonyme: function () {
+      if (enModeTest()) return;
+      try { localStorage.setItem(CLE_BLOCAGE_ANONYME, String(Date.now() + BLOCAGE_MS)); } catch (e) {}
     }
   });
 
@@ -550,6 +535,7 @@ const ZONE_RECHERCHE_HINT = "…… (en attente d’indication par l’admin)";
       { ico: '🎯', html: "<b>10 articles à évaluer</b> : saisissez un <b>nombre entier</b> à l’euro près." },
       { ico: '⏱️', html: "<b>10 secondes par réponse</b> : au-delà, l’article est perdu." },
       { ico: '🚨', warn: true, html: "<b>3 erreurs max par article</b> : chaque tentative ratée allume un voyant." },
+      { ico: '🚪', warn: true, html: "<b>Quitter le mini-jeu en cours = abandon</b> : remontée immédiate en surface, même barème que pour les erreurs — un équipier prend le relais." },
       { ico: '🏆', html: "<b>Objectif de réussite</b> : au moins <b>8 articles trouvés sur 10</b>." }
     ],
     cta: '⚓ PRENDRE LES COMMANDES',
