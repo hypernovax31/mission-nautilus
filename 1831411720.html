@@ -165,7 +165,7 @@
 <script src="reserve-o2.js?v=9"></script>
 <script src="equipage-actif.js?v=12"></script>
 <script>if (window.EquipageActif) window.EquipageActif.init();</script>
-<script src="photo-defi.js?v=7"></script>
+<script src="photo-defi.js?v=8"></script>
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
 
@@ -290,7 +290,7 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
         jusqua: jusqua,
         hours: hours,
         equipe: equipe,
-        details: motif === 'temps_ecoule' ? 'Temps écoulé (3 min)' : 'Chasse interrompue'
+        details: motif === 'temps_ecoule' ? 'Temps écoulé (4 min)' : 'Chasse interrompue'
       });
     }
   }
@@ -334,7 +334,7 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
       }
       var raison = 'photo_defi_' + (motif || 'fail');
       var texteActe = 'remonte en surface';
-      if (motif === 'temps_ecoule') texteActe = 'temps écoulé (3 min) — remonte en surface';
+      if (motif === 'temps_ecoule') texteActe = 'temps écoulé (4 min) — remonte en surface';
       else if (motif === 'abandon') texteActe = 'abandonne la plongée — remonte en surface';
       else if (motif === 'sortie_jeu') texteActe = 'quitte le poste en cours de plongée — remonte en surface';
 
@@ -357,8 +357,11 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
   async function propagerVictoire(res) {
     var ident = await monIdentite();
     var equipage = (ident && !ident.isTest && ident.teamCode) || localStorage.getItem('nautilusCurrentTeam') || null;
+    /* Le sas du Palier 4 n'est PAS ouvert automatiquement par cette victoire :
+       comme pour les Paliers 2, 4, 5 et 6, le QR Code de la zone doit être
+       scanné (bouton « 📷 Scanner le QR Code trouvé » de l'écran de victoire).
+       Un seul scan ouvre ensuite le sas à tout l'équipage (Firestore sasUnlocks). */
     try {
-      localStorage.setItem('nautilusUnlock:palier:1941512821', 'ok');
       localStorage.setItem('nautilusStepDone:palier:1831411720', 'ok');
     } catch (e) {}
     if (!equipage || enModeTest() || apercuAdminAutorise()) {
@@ -471,7 +474,7 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
 
     t0Partie = Date.now();
     partieEnCours = true;
-    statut('📸 <b>Viseur optique activé.</b> 3 minutes chrono pour capturer vos 5 artefnacts en rayon Fnac !', 'info');
+    statut('📸 <b>Viseur optique activé.</b> 4 minutes chrono pour capturer vos 5 artefnacts en rayon Fnac !', 'info');
 
     var equipageCode = (ident && ident.teamCode) || localStorage.getItem('nautilusCurrentTeam') || 'NEMO';
 
@@ -532,7 +535,7 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
   window.NautilusBriefing.afficher($('briefHost'), {
     intro: "« Bienvenue à bord, matelot ». Durant l’immersion secrète du Nautilus au sein des coursives de la Fnac, 5 artefnacts ont été disséminés. Retrouvez et capturez au collimateur optique 5 artefnacts précis dans le magasin.",
     consignes: [
-      { ico: '⏱️', warn: true, html: "<b>3 minutes chrono</b> pour la recherche dans le magasin." },
+      { ico: '⏱️', warn: true, html: "<b>4 minutes chrono</b> pour la recherche dans le magasin." },
       { ico: '🎯', html: "<b>5 cibles uniques par équipe</b> — révélées une à une." },
       { ico: '📸', html: "<b>Visée en direct uniquement</b> : utilisez le viseur optique (zoom, macro et torche disponibles) — aucun import autorisé." },
       { ico: '🔄', html: "<b>1 seul changement de cible</b> autorisé en cas de difficulté." },

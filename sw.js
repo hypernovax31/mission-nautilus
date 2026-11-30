@@ -1,6 +1,6 @@
 // Service worker minimal pour PWA Mission Nautilus
 // Pages : network-first ; code et styles : cache avec revalidation en fond.
-const CACHE_NAME = 'nautilus-v470';
+const CACHE_NAME = 'nautilus-v471';
 const PRECACHE = [
   './',
   './index.html',
@@ -47,7 +47,7 @@ const PRECACHE = [
   './equipage-actif.js?v=12',
   './mots-croises.js?v=9',
   './puzzle-palier3.js?v=4',
-  './photo-defi.js?v=7',
+  './photo-defi.js?v=8',
   './palier4-marqueurs.js?v=2',
   './palier4-bataille.js?v=3',
   './juste-prix.js?v=4',

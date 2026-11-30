@@ -6,12 +6,20 @@
    Pour calibrer le système optique du Nautilus et déverrouiller le
    prochain sas, chaque équipage doit capturer 5 CIBLES PRÉCISES
    d'articles obligatoirement en vente dans les rayons du magasin,
-   dans un temps imparti de 3 minutes (180 secondes).
+   dans un temps imparti de 4 minutes (240 secondes).
 
    MÉTHODES D'ANALYSE 100 % LOCALES & GRATUITES (SANS CODE-BARRES EAN) :
    • Détection spectrale (couleurs vives, teintes saturées, blanc/argent, noir).
    • Détection de formes et d'objets (cercle, rectangle portrait, carré, cylindre, écrans, rayures).
-   • Lecture optique par OCR local (mots maritimes, étiquettes de prix €, mentions FNAC, formats).
+   • Détection de TEXTE IMPRIMÉ NET — sans lecture : le moteur ne reconnaît
+     AUCUN mot (il mesure le contraste, la finesse et les lignes de traits).
+     Les intitulés de cibles ne promettent donc jamais un mot précis.
+
+   HONNÊTETÉ DES MESSAGES : chaque validation dit ce qui a été MESURÉ
+   (« 62 % de jaune dans le viseur »), jamais ce qui aurait été « reconnu ».
+   Chaque échantillon passe d'abord un CONTRÔLE DE QUALITÉ (exposition
+   toujours ; netteté pour les textes) : une photo floue,
+   bougée ou un aplat sans détail est refusée avant d'être comparée à la cible.
 
    RÈGLES STRICTES DU PALIER :
    1. 5 cibles aléatoires par équipe, apparaissant une par une.
@@ -19,296 +27,111 @@
    3. Bouton « Changement de cible » (usage unique) se transformant
       ensuite en « Abandon » une fois utilisé.
    4. Sanction globale : l'abandon, la sortie du mini-jeu ou l'écoulement
-      du temps (3 min) déclenchent le protocole de REMONTÉE IMMÉDIATE
+      du temps (4 min) déclenchent le protocole de REMONTÉE IMMÉDIATE
       EN SURFACE (blocage personnel matelot).
    ===================================================================== */
 (function () {
   'use strict';
 
   var CLE_HISTORIQUE_SERIES = 'nautilus_p3_series_history';
-  var DUREE_MISSION_SEC = 180; // 3 minutes chrono
+  var DUREE_MISSION_SEC = 240; // 4 minutes chrono
   var NB_CIBLES_PAR_PARTIE = 5;
 
-  /* ================= DICTIONNAIRES & MOTS-CLÉS OCR LOCAL ================= */
-  var MOTS_MARITIMES = [
-    'MER', 'OCEAN', 'NAUTILUS', 'NEMO', 'EAU', 'ILE', 'CAPITAINE', 'ABYSSES',
-    'VAGUE', 'MARIN', 'NAVIRE', 'BATEAU', 'REQUIN', 'BALEINE', 'PLONGEE',
-    'COTE', 'PORT', 'PROFONDEUR', 'ATLANTIQUE', 'PACIFIQUE', 'PHARE', 'VOILE'
-  ];
-  var MOTS_PRIX = ['99', ',99', '.99', '99€', '€99', 'EUR', 'PRIX', 'SOLDE', 'PROMO', 'ADH'];
-  var MOTS_FORMATS = ['VINYLE', 'CD', 'DVD', '4K', 'MANGA', 'ALBUM', 'DISQUE'];
-  var MOTS_FNAC = ['FNAC', 'ADH', 'CLUB', 'SELECTION', 'COEUR'];
-  var MOTS_ESPACE = ['STAR', 'WARS', 'SPACE', 'LUNE', 'MARS', 'ROBOT', 'PLANETE', 'COSMOS', 'TERRE', 'GALAXY', 'SOLEIL', 'UNIVERS', 'FUTUR', 'ALIEN'];
-  var MOTS_TOME = ['TOME', 'VOL', 'VOLUME', 'CHAPITRE', 'SAISON', 'EPISODE', 'N°', 'EDITION'];
-  var MOTS_AUDIO = ['SOUND', 'AUDIO', 'BASS', 'STEREO', 'CASQUE', 'ENCEINTE', 'MUSIC', 'HIFI', 'ACOUSTIC', 'DISQUE'];
-  var MOTS_TECH = ['WIFI', 'USB', 'BLUETOOTH', '4K', 'PRO', 'HD', 'WIRELESS', 'ULTRA', 'SMART', 'OLED', 'USB-C', 'GB', 'GO'];
-  var MOTS_AGE_PEGI = ['PEGI', 'ANS', 'AGE', '3+', '7+', '12+', '16+', '18+', 'KIDS'];
-  var MOTS_DESTINATIONS = [
-    'JAPON', 'ITALIE', 'PARIS', 'LONDRES', 'NEW YORK', 'ESPAGNE', 'FRANCE',
-    'PORTUGAL', 'GRECE', 'ISLANDE', 'CANADA', 'ASIE', 'AFRIQUE', 'EUROPE',
-    'ILES', 'VOYAGE', 'MONDE', 'ROUTARD', 'LONELY', 'GUIDE', 'DESTINATION'
-  ];
-  var MOTS_MYSTERE = [
-    'SECRET', 'ABYSSES', 'ENIGME', 'IMMERSION', 'LABYRINTHE', 'CHRONO',
-    'AVENTURE', 'LEGENDE', 'MYSTERE', 'EXPLORATION', 'PROFONDEUR', 'NAUTILUS'
-  ];
+  /* ================= RÉGLAGE DE SÉVÉRITÉ — un seul endroit à ajuster =================
+     Les heuristiques ci-dessous mesurent des PROPORTIONS (part du viseur occupée
+     par une teinte, contours, transitions…). Elles étaient trop permissives : un
+     rayon bariolé validait « jaune », n'importe quelle photo texturée validait
+     « prix ,99 € » (l'ancien « OCR » ne lisait rien : il comptait des transitions).
+     Désormais :
+       · chaque seuil de proportion est multiplié par SEVERITE.facteur
+         (1.35 ≈ un tiers plus exigeant ; 1 = ancien niveau, à titre de repère) ;
+       · les cibles couleur exigent que la teinte occupe aussi le CŒUR du viseur ;
+       · tout échantillon passe un contrôle de qualité (exposition toujours,
+         netteté pour les textes) AVANT d'être comparé à la cible ;
+       · les messages disent ce qui a été MESURÉ, jamais ce qui a été « reconnu ». */
+  var SEVERITE = { facteur: 1.35, qualite: true };
 
-  /* ================= CATALOGUE DE DÉFIS D'ARTICLES EN VENTE EN FNAC ================= */
-  var CATALOGUE_DEFIS = [
+  function seuil(base) {
+    return Math.max(1, Math.round(base * SEVERITE.facteur));
+  }
+
+  /* ================= CATALOGUE DES CIBLES (articles en vente en Fnac) =================
+     Trois familles, toutes mesurables par l'appareil :
+       spectral : une teinte occupe une part suffisante du viseur (et de son cœur) ;
+       forme    : contours, arêtes, transitions, dégradés caractéristiques ;
+       texte    : typographie imprimée nette (contraste, finesse, lignes) — le
+                  moteur ne lit AUCUN mot, les intitulés ne le promettent plus.
+     Chaque entrée reçoit `analyser` = contrôle de qualité puis `mesure`. */
+  var CATALOGUE_BRUT = [
     /* --- 1. DÉTECTION CHROMATIQUE & TEINTES EN RAYON --- */
-    {
-      id: 'jaune_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément jaune vif',
-      analyser: function (pixels, w, h) {
-        return analyserCouleur(pixels, w, h, { hMin: 36, hMax: 68, sMin: 0.25, vMin: 0.18, vMax: 1.0 }, 'jaune');
-      }
-    },
-    {
-      id: 'rouge_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément rouge vif',
-      analyser: function (pixels, w, h) {
-        return analyserCouleur(pixels, w, h, { hMin: 345, hMax: 16, sMin: 0.30, vMin: 0.18, vMax: 1.0, wraps: true }, 'rouge');
-      }
-    },
-    {
-      id: 'bleu_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément bleu océan',
-      analyser: function (pixels, w, h) {
-        return analyserCouleur(pixels, w, h, { hMin: 180, hMax: 248, sMin: 0.26, vMin: 0.16, vMax: 1.0 }, 'bleu');
-      }
-    },
-    {
-      id: 'vert_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément vert émeraude',
-      analyser: function (pixels, w, h) {
-        return analyserCouleur(pixels, w, h, { hMin: 75, hMax: 160, sMin: 0.25, vMin: 0.16, vMax: 1.0 }, 'vert');
-      }
-    },
-    {
-      id: 'orange_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément orange éclatant',
-      analyser: function (pixels, w, h) {
-        return analyserCouleur(pixels, w, h, { hMin: 16, hMax: 38, sMin: 0.35, vMin: 0.18, vMax: 1.0 }, 'orange');
-      }
-    },
-    {
-      id: 'noir_profond',
-      famille: 'spectral',
-      titre: 'Trouve un élément noir profond',
-      analyser: function (pixels, w, h) {
-        return analyserNoirProfond(pixels, w, h);
-      }
-    },
-    {
-      id: 'blanc_argent',
-      famille: 'spectral',
-      titre: 'Trouve un élément blanc ou argenté',
-      analyser: function (pixels, w, h) {
-        return analyserBlancArgent(pixels, w, h);
-      }
-    },
-    {
-      id: 'violet_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément violet ou mauve',
-      analyser: function (pixels, w, h) {
-        return analyserCouleur(pixels, w, h, { hMin: 265, hMax: 325, sMin: 0.28, vMin: 0.18, vMax: 1.0 }, 'violet');
-      }
-    },
-    {
-      id: 'rose_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément rose vif',
-      analyser: function (pixels, w, h) {
-        return analyserCouleur(pixels, w, h, { hMin: 325, hMax: 348, sMin: 0.30, vMin: 0.22, vMax: 1.0 }, 'rose');
-      }
-    },
-    {
-      id: 'dore_or_article',
-      famille: 'spectral',
-      titre: 'Trouve un élément aux reflets dorés / or',
-      analyser: function (pixels, w, h) {
-        return analyserDoreOr(pixels, w, h);
-      }
-    },
-    {
-      id: 'arc_en_ciel',
-      famille: 'spectral',
-      titre: 'Trouve un élément multicolore ou arc-en-ciel',
-      analyser: function (pixels, w, h) {
-        return analyserArcEnCiel(pixels, w, h);
-      }
-    },
+    { id: 'jaune_article', famille: 'spectral', titre: 'Trouve un élément jaune vif',
+      mesure: function (p, w, h) { return analyserCouleur(p, w, h, { hMin: 36, hMax: 68, sMin: 0.25, vMin: 0.18, vMax: 1.0 }, 'jaune'); } },
+    { id: 'rouge_article', famille: 'spectral', titre: 'Trouve un élément rouge vif',
+      mesure: function (p, w, h) { return analyserCouleur(p, w, h, { hMin: 345, hMax: 16, sMin: 0.30, vMin: 0.18, vMax: 1.0, wraps: true }, 'rouge'); } },
+    { id: 'bleu_article', famille: 'spectral', titre: 'Trouve un élément bleu océan',
+      mesure: function (p, w, h) { return analyserCouleur(p, w, h, { hMin: 180, hMax: 248, sMin: 0.26, vMin: 0.16, vMax: 1.0 }, 'bleu'); } },
+    { id: 'vert_article', famille: 'spectral', titre: 'Trouve un élément vert émeraude',
+      mesure: function (p, w, h) { return analyserCouleur(p, w, h, { hMin: 75, hMax: 160, sMin: 0.25, vMin: 0.16, vMax: 1.0 }, 'vert'); } },
+    { id: 'orange_article', famille: 'spectral', titre: 'Trouve un élément orange éclatant',
+      mesure: function (p, w, h) { return analyserCouleur(p, w, h, { hMin: 16, hMax: 38, sMin: 0.35, vMin: 0.18, vMax: 1.0 }, 'orange'); } },
+    { id: 'noir_profond', famille: 'spectral', titre: 'Trouve un élément noir profond',
+      mesure: function (p, w, h) { return analyserNoirProfond(p, w, h); } },
+    { id: 'blanc_argent', famille: 'spectral', titre: 'Trouve un élément blanc ou argenté',
+      mesure: function (p, w, h) { return analyserBlancArgent(p, w, h); } },
+    { id: 'violet_article', famille: 'spectral', titre: 'Trouve un élément violet ou mauve',
+      mesure: function (p, w, h) { return analyserCouleur(p, w, h, { hMin: 265, hMax: 325, sMin: 0.28, vMin: 0.18, vMax: 1.0 }, 'violet'); } },
+    { id: 'rose_article', famille: 'spectral', titre: 'Trouve un élément rose vif',
+      mesure: function (p, w, h) { return analyserCouleur(p, w, h, { hMin: 325, hMax: 348, sMin: 0.30, vMin: 0.22, vMax: 1.0 }, 'rose'); } },
+    { id: 'dore_or_article', famille: 'spectral', titre: 'Trouve un élément aux reflets dorés / or',
+      mesure: function (p, w, h) { return analyserDoreOr(p, w, h); } },
+    { id: 'arc_en_ciel', famille: 'spectral', titre: 'Trouve un élément multicolore ou arc-en-ciel',
+      mesure: function (p, w, h) { return analyserArcEnCiel(p, w, h); } },
 
     /* --- 2. DÉTECTION DE FORMES GÉOMÉTRIQUES & OBJETS EN RAYON --- */
-    {
-      id: 'objet_rond',
-      famille: 'forme',
-      titre: 'Cherche un objet rond ou circulaire',
-      analyser: function (pixels, w, h) {
-        return analyserObjetRond(pixels, w, h);
-      }
-    },
-    {
-      id: 'forme_rectangulaire_livre',
-      famille: 'forme',
-      titre: 'Cherche un format rectangulaire vertical',
-      analyser: function (pixels, w, h) {
-        return analyserFormeRectanglePortrait(pixels, w, h);
-      }
-    },
-    {
-      id: 'forme_carree_vinyle',
-      famille: 'forme',
-      titre: 'Cherche un objet ou format carré',
-      analyser: function (pixels, w, h) {
-        return analyserFormeCarree(pixels, w, h);
-      }
-    },
-    {
-      id: 'objet_cylindrique',
-      famille: 'forme',
-      titre: 'Cherche un objet cylindrique',
-      analyser: function (pixels, w, h) {
-        return analyserObjetCylindrique(pixels, w, h);
-      }
-    },
-    {
-      id: 'ecran_allume',
-      famille: 'forme',
-      titre: 'Trouve un écran allumé',
-      analyser: function (pixels, w, h) {
-        return analyserEcranAllume(pixels, w, h);
-      }
-    },
-    {
-      id: 'motifs_rayures',
-      famille: 'forme',
-      titre: 'Cherche un motif à rayures',
-      analyser: function (pixels, w, h) {
-        return analyserMotifRayures(pixels, w, h);
-      }
-    },
-    {
-      id: 'touches_clavier',
-      famille: 'forme',
-      titre: 'Trouve un clavier ou des touches alignées',
-      analyser: function (pixels, w, h) {
-        return analyserTouchesClavier(pixels, w, h);
-      }
-    },
-    {
-      id: 'double_cercle_optique',
-      famille: 'forme',
-      titre: 'Cherche deux cercles côte à côte',
-      analyser: function (pixels, w, h) {
-        return analyserDoubleCercle(pixels, w, h);
-      }
-    },
-    {
-      id: 'forme_cube',
-      famille: 'forme',
-      titre: 'Cherche une boîte ou un objet cubique',
-      analyser: function (pixels, w, h) {
-        return analyserFormeCube(pixels, w, h);
-      }
-    },
+    { id: 'objet_rond', famille: 'forme', titre: 'Cherche un objet rond ou circulaire',
+      mesure: function (p, w, h) { return analyserObjetRond(p, w, h); } },
+    { id: 'forme_rectangulaire_livre', famille: 'forme', titre: 'Cherche un format rectangulaire vertical',
+      mesure: function (p, w, h) { return analyserFormeRectanglePortrait(p, w, h); } },
+    { id: 'forme_carree_vinyle', famille: 'forme', titre: 'Cherche un objet ou format carré',
+      mesure: function (p, w, h) { return analyserFormeCarree(p, w, h); } },
+    { id: 'objet_cylindrique', famille: 'forme', titre: 'Cherche un objet cylindrique',
+      mesure: function (p, w, h) { return analyserObjetCylindrique(p, w, h); } },
+    { id: 'ecran_allume', famille: 'forme', titre: 'Trouve un écran allumé',
+      mesure: function (p, w, h) { return analyserEcranAllume(p, w, h); } },
+    { id: 'motifs_rayures', famille: 'forme', titre: 'Cherche un motif à rayures',
+      mesure: function (p, w, h) { return analyserMotifRayures(p, w, h); } },
+    { id: 'touches_clavier', famille: 'forme', titre: 'Trouve un clavier ou des touches alignées',
+      mesure: function (p, w, h) { return analyserTouchesClavier(p, w, h); } },
+    { id: 'double_cercle_optique', famille: 'forme', titre: 'Cherche deux cercles côte à côte',
+      mesure: function (p, w, h) { return analyserDoubleCercle(p, w, h); } },
+    { id: 'forme_cube', famille: 'forme', titre: 'Cherche une boîte ou un objet cubique',
+      mesure: function (p, w, h) { return analyserFormeCube(p, w, h); } },
 
-    /* --- 3. LECTURE OPTIQUE (TEXTES, PRIX & MENTIONS SUR ARTICLES) --- */
-    {
-      id: 'ocr_mer',
-      famille: 'ocr',
-      titre: 'Trouve un mot lié à la mer ou à l’océan',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_MARITIMES, 'mot lié à la mer');
-      }
-    },
-    {
-      id: 'ocr_prix',
-      famille: 'ocr',
-      titre: 'Cherche un prix se terminant par ,99 €',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_PRIX, 'prix se terminant par ,99 €');
-      }
-    },
-    {
-      id: 'ocr_fnac',
-      famille: 'ocr',
-      titre: 'Trouve le logo ou la mention FNAC',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_FNAC, 'mention FNAC');
-      }
-    },
-    {
-      id: 'ocr_format',
-      famille: 'ocr',
-      titre: 'Trouve une mention de format média (CD, DVD, vinyle...)',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_FORMATS, 'mention de format');
-      }
-    },
-    {
-      id: 'ocr_espace',
-      famille: 'ocr',
-      titre: 'Trouve un mot lié à l’espace ou aux étoiles',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_ESPACE, 'mot lié à l’espace');
-      }
-    },
-    {
-      id: 'ocr_tome',
-      famille: 'ocr',
-      titre: 'Cherche une mention de tome, volume ou saison',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_TOME, 'mention de tome ou volume');
-      }
-    },
-    {
-      id: 'ocr_audio',
-      famille: 'ocr',
-      titre: 'Trouve une mention audio, son ou casque',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_AUDIO, 'mention audio');
-      }
-    },
-    {
-      id: 'ocr_tech',
-      famille: 'ocr',
-      titre: 'Trouve une mention sans-fil, Wi-Fi ou Bluetooth',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_TECH, 'mention technologique');
-      }
-    },
-    {
-      id: 'ocr_age_pegi',
-      famille: 'ocr',
-      titre: 'Cherche un logo d’âge ou de classification PEGI',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_AGE_PEGI, 'indication d’âge');
-      }
-    },
-    {
-      id: 'ocr_destination',
-      famille: 'ocr',
-      titre: 'Trouve un nom de ville, pays ou voyage',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_DESTINATIONS, 'nom de lieu');
-      }
-    },
-    {
-      id: 'ocr_mot',
-      famille: 'ocr',
-      titre: 'Trouve le mot secret : NAUTILUS, NEMO ou JULES VERNE',
-      analyser: function (pixels, w, h, canvas) {
-        return analyserOcrLocal(pixels, w, h, canvas, MOTS_MYSTERE, 'mot mystère', true);
-      }
-    }
+    /* --- 3. TEXTE IMPRIMÉ NET (sans lecture : voir analyserTexteNet) --- */
+    { id: 'texte_imprime', famille: 'texte', titre: 'Trouve un texte imprimé et photographie-le net en gros plan (titre, quatrième de couverture, étiquette)',
+      mesure: function (p, w, h) { return analyserTexteNet(p, w, h, { minLignes: 2 }); } },
+    { id: 'etiquette_prix', famille: 'texte', titre: 'Trouve une étiquette de prix et photographie-la nette, en entier',
+      mesure: function (p, w, h) { return analyserEtiquettePrix(p, w, h); } }
   ];
+
+  /* Chaque cible expose `analyser(pixels, w, h, canvas)` : contrôle de qualité
+     puis mesure spécifique. L'exposition est contrôlée pour toutes ; la netteté
+     n'est exigée que des TEXTES (traits fins qu'une photo bougée étale). Les
+     formes ont leurs propres tests de contours, et une couverture unie n'a aucun
+     détail à mesurer — ce n'est pas pour ça qu'elle est floue. */
+  var CATALOGUE_DEFIS = CATALOGUE_BRUT.map(function (d) {
+    var nettete = d.famille === 'texte';
+    return {
+      id: d.id, famille: d.famille, titre: d.titre,
+      analyser: function (pixels, w, h, canvas, opts) {
+        if (SEVERITE.qualite) {
+          var q = verifierQualite(pixels, w, h, { nettete: nettete });
+          if (q) return q;
+        }
+        return d.mesure(pixels, w, h, canvas, opts);
+      }
+    };
+  });
 
   /* ================= ALGORITHMES D'ANALYSE CHROMATIQUE & VISION ================= */
 
@@ -330,10 +153,11 @@
 
   // Analyse spectrale HSV
   function analyserCouleur(pixels, w, h, filtre, nomCouleur) {
-    var total = 0, match = 0;
+    var total = 0, match = 0, totalCoeur = 0, matchCoeur = 0;
     var cx = w / 2, cy = h / 2;
     var rayonZone = Math.min(w, h) * 0.40;
     var r2 = rayonZone * rayonZone;
+    var rCoeur2 = Math.pow(Math.min(w, h) * 0.18, 2);   // cœur du viseur : la teinte doit y être aussi
     var sMin = filtre.sMin !== undefined ? filtre.sMin : 0.25;
     var vMin = filtre.vMin !== undefined ? filtre.vMin : 0.16;
     var vMax = filtre.vMax !== undefined ? filtre.vMax : 1.0;
@@ -341,7 +165,9 @@
     for (var y = 0; y < h; y += 3) {
       for (var x = 0; x < w; x += 3) {
         var dx = x - cx, dy = y - cy;
-        if (dx * dx + dy * dy > r2) continue;
+        var d2 = dx * dx + dy * dy;
+        if (d2 > r2) continue;
+        if (d2 <= rCoeur2) totalCoeur++;
         var idx = (y * w + x) * 4;
         var r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
         var hsv = rgbToHsv(r, g, b);
@@ -355,27 +181,35 @@
         }
         if (okH && hsv.s >= sMin && hsv.v >= vMin && hsv.v <= vMax) {
           match++;
+          if (d2 <= rCoeur2) matchCoeur++;
         }
       }
     }
 
-    var ratio = total > 0 ? (match / total) : 0;
-    var pct = Math.round(ratio * 100);
-    var seuil = 18;
+    var pct = total > 0 ? Math.round((match / total) * 100) : 0;
+    var pctCoeur = totalCoeur > 0 ? Math.round((matchCoeur / totalCoeur) * 100) : 0;
+    var s = seuil(18);
+    var sCoeur = Math.round(s * 0.8);
 
-    if (pct >= seuil) {
+    if (pct >= s && pctCoeur >= sCoeur) {
       return {
         succes: true,
         score: pct,
-        message: '🟢 Couleur ' + nomCouleur.toUpperCase() + ' validée (' + pct + '% dans le viseur) ! Cible confirmée.'
+        message: '🟢 Couleur ' + nomCouleur.toUpperCase() + ' détectée (' + pct + ' % du viseur, ' + pctCoeur + ' % au cœur) ! Cible validée.'
       };
-    } else {
+    }
+    if (pct >= s) {
       return {
         succes: false,
         score: pct,
-        message: '⚠️ Couleur ' + nomCouleur + ' insuffisante (' + pct + '% repéré, minimum requis ' + seuil + '%). Cadrez l’objet en plein centre.'
+        message: '⚠️ ' + nomCouleur.charAt(0).toUpperCase() + nomCouleur.slice(1) + ' présent (' + pct + ' %) mais pas au centre (' + pctCoeur + ' % au cœur, minimum ' + sCoeur + ' %). Centre l’objet dans le collimateur.'
       };
     }
+    return {
+      succes: false,
+      score: pct,
+      message: '⚠️ Couleur ' + nomCouleur + ' insuffisante (' + pct + ' % dans le viseur, minimum ' + s + ' %). Cadrez l’objet en plein centre.'
+    };
   }
 
   // Noir profond
@@ -395,17 +229,18 @@
       }
     }
     var pct = total > 0 ? Math.round((sombre / total) * 100) : 0;
-    if (pct >= 40) {
+    var s = seuil(40);
+    if (pct >= s) {
       return {
         succes: true,
         score: pct,
-        message: '🟢 Densité sombre validée (' + pct + '% de noir profond détecté) ! Élément noir confirmé.'
+        message: '🟢 Noir profond détecté (' + pct + ' % du viseur) ! Cible validée.'
       };
     }
     return {
       succes: false,
       score: pct,
-      message: '⚠️ Densité sombre insuffisante (' + pct + '%). Cadrez un élément noir au centre.'
+      message: '⚠️ Densité sombre insuffisante (' + pct + ' % dans le viseur, minimum ' + s + ' %). Cadrez un élément noir au centre.'
     };
   }
 
@@ -428,17 +263,18 @@
       }
     }
     var pct = total > 0 ? Math.round((blanc / total) * 100) : 0;
-    if (pct >= 35) {
+    var s = seuil(35);
+    if (pct >= s) {
       return {
         succes: true,
         score: pct,
-        message: '🟢 Teinte blanche / argentée validée (' + pct + '% détecté) ! Élément clair confirmé.'
+        message: '🟢 Blanc / argenté détecté (' + pct + ' % du viseur) ! Cible validée.'
       };
     }
     return {
       succes: false,
       score: pct,
-      message: '⚠️ Luminance blanche insuffisante (' + pct + '%). Cadrez un élément blanc ou clair au centre.'
+      message: '⚠️ Luminance blanche insuffisante (' + pct + ' % dans le viseur, minimum ' + s + ' %). Cadrez un élément blanc ou clair au centre.'
     };
   }
 
@@ -459,17 +295,18 @@
       }
     }
     var pct = total > 0 ? Math.round((lumineux / total) * 100) : 0;
-    if (pct >= 32) {
+    var s = seuil(32);
+    if (pct >= s) {
       return {
         succes: true,
         score: pct,
-        message: '🟢 Émission lumineuse active confirmée (' + pct + '% de pixels rétroéclairés) ! Écran validé.'
+        message: '🟢 Zone lumineuse d’écran détectée (' + pct + ' % du viseur) ! Cible validée.'
       };
     }
     return {
       succes: false,
       score: pct,
-      message: '⚠️ Luminance d’écran non détectée (' + pct + '%). Visez un écran allumé bien de face.'
+      message: '⚠️ Luminance d’écran non détectée (' + pct + ' % dans le viseur, minimum ' + s + ' %). Visez un écran allumé bien de face.'
     };
   }
 
@@ -492,17 +329,18 @@
       }
     }
     var score = Math.round((gradients / angles) * 100);
-    if (score >= 45) {
+    var s = seuil(45);
+    if (score >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Symétrie circulaire confirmée (' + score + '% de courbure) ! Forme ronde validée.'
+        message: '🟢 Contours circulaires détectés (' + score + ' % des rayons du viseur) ! Forme ronde validée.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Courbure circulaire insuffisante (' + score + '%). Cadrez une forme ronde bien au centre.'
+      message: '⚠️ Courbure circulaire insuffisante (' + score + ' %, minimum ' + s + ' %). Cadrez une forme ronde bien au centre.'
     };
   }
 
@@ -530,17 +368,18 @@
       }
     }
     var score = Math.round((bordsDetectes / 16) * 100);
-    if (score >= 40) {
+    var s = seuil(40);
+    if (score >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Géométrie rectangulaire portrait validée (' + score + '% de rectitude) ! Forme rectangulaire confirmée.'
+        message: '🟢 Bords verticaux nets détectés (' + score + ' % de rectitude) ! Format portrait validé.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Format rectangulaire non net (' + score + '%). Cadrez une forme rectangulaire de face.'
+      message: '⚠️ Format rectangulaire non net (' + score + ' %, minimum ' + s + ' %). Cadrez une forme rectangulaire de face.'
     };
   }
 
@@ -566,17 +405,18 @@
       }
     }
     var score = Math.round((coins / 4) * 100);
-    if (score >= 50) {
+    var s = seuil(50);
+    if (score >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Silhouette carrée 1:1 validée (' + score + '% d’orthogonalité) ! Forme carrée confirmée.'
+        message: '🟢 Coins nets détectés (' + coins + '/4) ! Format carré validé.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Format carré non net (' + score + '%). Cadrez une forme carrée bien en face.'
+      message: '⚠️ Format carré non net (' + coins + '/4 coins, minimum ' + Math.ceil(s / 25) + '/4). Cadrez une forme carrée bien en face.'
     };
   }
 
@@ -598,17 +438,18 @@
       }
     }
     var score = Math.round((profilValide / 7) * 100);
-    if (score >= 45) {
+    var s = seuil(45);
+    if (score >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Relief cylindrique validé (' + score + '% de courbure verticale) ! Forme cylindrique confirmée.'
+        message: '🟢 Dégradé vertical régulier détecté (' + score + ' % de profil) ! Forme cylindrique validée.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Profil cylindrique non détecté (' + score + '%). Cadrez une forme cylindrique verticalement.'
+      message: '⚠️ Profil cylindrique non détecté (' + score + ' %, minimum ' + s + ' %). Cadrez une forme cylindrique verticalement.'
     };
   }
 
@@ -624,18 +465,19 @@
       if (bin !== lastBin) transitions++;
       lastBin = bin;
     }
-    var score = Math.min(100, Math.round((transitions / 18) * 100));
-    if (transitions >= 12) {
+    var s = seuil(12);
+    var score = Math.min(100, Math.round((transitions / (s * 1.5)) * 100));
+    if (transitions >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Alternance périodique de rayures détectée (' + transitions + ' franges) ! Motif zébré validé.'
+        message: '🟢 Alternance claire/sombre régulière détectée (' + transitions + ' franges) ! Motif rayé validé.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Pas assez de rayures visibles (' + transitions + ' franges). Cadrez un article ou carnet rayé.'
+      message: '⚠️ Pas assez de rayures visibles (' + transitions + ' franges, minimum ' + s + '). Cadrez un article ou carnet rayé.'
     };
   }
   function cx(w) { return Math.floor(w / 2); }
@@ -664,17 +506,18 @@
     }
     var ratio = total > 0 ? (doreCount / total) : 0;
     var score = Math.min(100, Math.round(ratio * 380));
-    if (score >= 40) {
+    var s = seuil(40);
+    if (score >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Reflets dorés / or validés (Couverture dorée : ' + score + '%) ! Cible confirmée.'
+        message: '🟢 Reflets dorés détectés (' + score + ' %) ! Cible validée.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Reflets or / dorures insuffisants (' + score + '%). Visez un élément doré au centre.'
+      message: '⚠️ Reflets or / dorures insuffisants (' + score + ' %, minimum ' + s + ' %). Visez un élément doré au centre.'
     };
   }
 
@@ -705,18 +548,19 @@
       }
     }
     var totalTrans = transX + transY;
-    var score = Math.min(100, Math.round((totalTrans / 48) * 100));
-    if (totalTrans >= 24) {
+    var s = seuil(24);
+    var score = Math.min(100, Math.round((totalTrans / (s * 2)) * 100));
+    if (totalTrans >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Grille de touches périodique détectée (' + totalTrans + ' arêtes) ! Touches alignées validées.'
+        message: '🟢 Grille régulière détectée (' + totalTrans + ' arêtes) ! Touches alignées validées.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Motif de touches non net (' + totalTrans + ' arêtes). Rapprochez-vous et cadrez l’alignement de touches.'
+      message: '⚠️ Motif de touches non net (' + totalTrans + ' arêtes, minimum ' + s + '). Rapprochez-vous et cadrez l’alignement de touches.'
     };
   }
 
@@ -753,18 +597,19 @@
     var scoreDual = Math.round(((gArc + dArc) / 24) * 100);
     var scoreConcentric = Math.round(((cArc1 + cArc2) / 24) * 100);
     var score = Math.max(scoreDual, scoreConcentric);
+    var s = seuil(40);
 
-    if (score >= 40) {
+    if (score >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Géométrie circulaire jumelée validée (' + score + '% de courbure) ! Double cercle confirmé.'
+        message: '🟢 Deux courbures circulaires détectées (' + score + ' %) ! Double cercle validé.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Cercles non nets (' + score + '%). Cadrez une double forme circulaire bien en face.'
+      message: '⚠️ Cercles non nets (' + score + ' %, minimum ' + s + ' %). Cadrez une double forme circulaire bien en face.'
     };
   }
 
@@ -821,17 +666,18 @@
     var ratioColores = totalEchantillons > 0 ? (pixelsColores / totalEchantillons) : 0;
     var score = Math.min(100, Math.round((teintesActives / 5) * 60 + (Math.min(ratioColores, 0.6) / 0.6) * 40));
 
-    if (teintesActives >= 3 && score >= 42) {
+    var s = seuil(42);
+    if (teintesActives >= 4 && score >= s) {
       return {
         succes: true,
         score: score,
-        message: '🟢 Palette multicolore / arc-en-ciel validée (' + teintesActives + ' teintes vives détectées, ' + score + '%) ! Cible confirmée.'
+        message: '🟢 Palette multicolore détectée (' + teintesActives + ' teintes vives) ! Cible validée.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Diversité chromatique insuffisante (' + teintesActives + '/6 teintes, ' + score + '%). Cadrez un objet, livre ou emballage aux multiples couleurs vives.'
+      message: '⚠️ Diversité chromatique insuffisante (' + teintesActives + '/6 teintes vives, minimum 4 ; score ' + score + ' %, minimum ' + s + ' %). Cadrez un objet, livre ou emballage aux multiples couleurs vives.'
     };
   }
 
@@ -883,131 +729,340 @@
     if (diffB > 18) aretesDetectees++;
 
     var score = Math.min(100, Math.round((coinsDetectes / 4) * 50 + (aretesDetectees / 5) * 50));
-    if (score >= 40 || (coinsDetectes >= 2 && aretesDetectees >= 2)) {
+    var s = seuil(40);
+    if (score >= s && coinsDetectes >= 2 && aretesDetectees >= 2) {
       return {
         succes: true,
-        score: Math.max(score, 45),
-        message: '🟢 Silhouette cubique 3D / boîte validée (' + Math.max(score, 45) + '% de géométrie cubique) ! Forme cubique confirmée.'
+        score: score,
+        message: '🟢 Volume cubique détecté (' + coinsDetectes + '/4 coins, ' + aretesDetectees + '/5 arêtes) ! Forme cubique validée.'
       };
     }
     return {
       succes: false,
       score: score,
-      message: '⚠️ Forme cubique non nette (' + score + '%). Cadrez une forme cubique de face ou de trois-quarts.'
+      message: '⚠️ Forme cubique non nette (' + score + ' %, minimum ' + s + ' % avec 2 coins et 2 arêtes). Cadrez une boîte de face ou de trois-quarts.'
     };
   }
 
-  /* ================= MOTEUR OCR LOCAL SUR CANVAS (100% SANS API) ================= */
+  /* ================= CONTRÔLE DE QUALITÉ DE L'ÉCHANTILLON =================
+     La netteté (variance du Laplacien du cœur) est calibrée sur images
+     synthétiques 640×480 : texte net ≈ 0,32 ; flou 3 px ≈ 0,04 ; flou 6 px ≈ 0,008 ;
+     flou 10 px ≈ 0,0025 ; bruit de capteur seul ≈ 0,0007. Seuil 0,015 : on tolère
+     un léger flou, on refuse au-delà de ~5 px (≈ 10 px en 1280 de large). */
+  var QUALITE = {
+    rayon: 0.40,        // disque central analysé (× côté le plus court de l'image)
+    pas: 2,             // pas d'échantillonnage (px)
+    ecartLap: 4,        // écart (px) du Laplacien : netteté à l'échelle du trait de texte
+    netteteMin: 0.015,  // variance du Laplacien en dessous de laquelle l'image est « molle »
+    lumMin: 0.04,       // luminance moyenne du cœur : objectif masqué / pièce noire en dessous
+    lumMax: 0.985       // surexposition totale (reflet direct, lampe) au-dessus
+  };
 
-  function analyserOcrLocal(pixels, w, h, canvas, dictionnaire, labelCible, estComplexe) {
-    // 1. Analyse de texture typographique (densité de contraste et de bords texte)
+  function echec(message, score) {
+    return { succes: false, score: score || 0, message: message };
+  }
+
+  /* Renvoie null si l'échantillon est exploitable, sinon le résultat d'échec.
+     opts.nettete : exiger des contours nets (textes, formes) — une photo bougée
+     ou un aplat sans détail est refusé ici, avant toute comparaison à la cible. */
+  function verifierQualite(pixels, w, h, opts) {
+    opts = opts || {};
+    var m = mesurerQualite(pixels, w, h, !!opts.nettete);
+    if (!m || m.n < 50) return null;
+    if (m.moy < QUALITE.lumMin) return echec('⚠️ Image trop sombre : retire ce qui couvre l’objectif ou vise une zone éclairée.', Math.round(m.moy * 100));
+    if (m.moy > QUALITE.lumMax) return echec('⚠️ Image surexposée : évite les reflets directs et les lampes.', Math.round(m.moy * 100));
+    if (opts.nettete && m.variance < QUALITE.netteteMin) {
+      return echec('⚠️ Photo molle (floue, bougée ou sans détail) : immobilise l’appareil, rapproche-toi ou active le Gros plan.', Math.round(m.variance * 10000));
+    }
+    return null;
+  }
+
+  /* Mesure brute du cœur du viseur : luminance moyenne et, si demandé, variance
+     du Laplacien (netteté). Sert aussi aux tests Node (calibration des seuils). */
+  function mesurerQualite(pixels, w, h, nettete) {
     var cx = Math.floor(w / 2), cy = Math.floor(h / 2);
-    var zoneW = Math.floor(Math.min(w, h) * 0.45);
-    var zoneH = Math.floor(zoneW * 0.65);
-
-    var transitionsX = 0, transitionsY = 0;
-    var totalEchantillons = 0;
-    var sumLum = 0;
-
-    for (var y = cy - zoneH; y <= cy + zoneH; y += 4) {
-      var lastVal = 0;
-      for (var x = cx - zoneW; x <= cx + zoneW; x += 4) {
-        if (x >= 0 && x < w && y >= 0 && y < h) {
-          var idx = (y * w + x) * 4;
-          var lum = (pixels[idx] * 0.299 + pixels[idx + 1] * 0.587 + pixels[idx + 2] * 0.114);
-          sumLum += lum;
-          totalEchantillons++;
-          var binaire = lum > 120 ? 1 : 0;
-          if (binaire !== lastVal) transitionsX++;
-          lastVal = binaire;
+    var R = Math.floor(Math.min(w, h) * QUALITE.rayon);
+    var pas = QUALITE.pas, e = QUALITE.ecartLap;
+    function lum(x, y) {
+      var k = (y * w + x) * 4;
+      return (0.299 * pixels[k] + 0.587 * pixels[k + 1] + 0.114 * pixels[k + 2]) / 255;
+    }
+    /* Luminance moyennée sur 2×2 px : étouffe le bruit du capteur, garde les contours. */
+    function lum2(x, y) {
+      return (lum(x, y) + lum(x + 1, y) + lum(x, y + 1) + lum(x + 1, y + 1)) / 4;
+    }
+    var somme = 0, n = 0, sommeLap = 0, sommeLap2 = 0;
+    for (var y = cy - R + e; y <= cy + R - e - 1; y += pas) {
+      for (var x = cx - R + e; x <= cx + R - e - 1; x += pas) {
+        var dx = x - cx, dy = y - cy;
+        if (dx * dx + dy * dy > R * R) continue;
+        var l = lum2(x, y);
+        somme += l; n++;
+        if (nettete) {
+          var lap = 4 * l - lum2(x - e, y) - lum2(x + e, y) - lum2(x, y - e) - lum2(x, y + e);
+          sommeLap += lap; sommeLap2 += lap * lap;
         }
       }
     }
+    if (!n) return null;
+    var mLap = sommeLap / n;
+    return { n: n, moy: somme / n, variance: sommeLap2 / n - mLap * mLap };
+  }
 
-    var densiteTypographique = totalEchantillons > 0
-      ? Math.min(100, Math.round((transitionsX / (totalEchantillons / 4)) * 100))
-      : 0;
+  /* ================= TEXTE IMPRIMÉ NET — SANS LECTURE =================
+     Le moteur ne lit AUCUN mot (aucun OCR embarqué : trop lourd pour une PWA
+     hors ligne, et l'ancien comptage de transitions validait n'importe quelle
+     photo texturée). Il vérifie que le viseur contient de la typographie
+     imprimée nette, à partir de quatre signatures mesurables (seuils calibrés
+     sur de vraies polices rendues en 640×480 : DejaVu Sans / Serif / Mono,
+     pages de livre, jaquette, étiquette de prix) :
+       1. deux populations de luminance bien séparées (fond / encre) — critère d'Otsu ;
+       2. des traits FINS : longueur médiane des pleins (segments d'encre) et des
+          creux (segments de fond ENTRE deux pleins) faible devant le viseur ;
+       3. des IRRÉGULARITÉS : les longueurs de pleins varient beaucoup (des lettres),
+          contrairement à un motif rayé ou une grille de touches régulière ;
+       4. des LIGNES : la densité de transitions varie d'une rangée à l'autre
+          (lignes de texte séparées par des interlignes presque vides).
+     Rien ne prouve le MOT photographié : les intitulés de cibles ne le promettent plus. */
+  var TEXTE = {
+    rayon: 0.40,           // disque central analysé (× côté le plus court)
+    classes: 64,           // classes de l'histogramme de luminance
+    separationMin: 0.55,   // η d'Otsu : part de la variance expliquée par la séparation fond / encre
+    contrasteMin: 0.30,    // écart de luminance entre le fond et l'encre (0–1)
+    encreMin: 0.015,       // part minimale de la population minoritaire (l'encre) dans le viseur
+    encreMax: 0.48,        // au-delà : deux aplats, pas du texte
+    traitMax: 0.12,        // longueur médiane d'un plein, en fraction du diamètre du viseur
+    creuxMax: 0.30,        // longueur médiane d'un creux
+    irregulariteMin: 0.25, // écart-type / moyenne des longueurs de pleins, par rangée (vraies polices 0,37–0,42 ; grille 0 ; tranches 0,07)
+    transitionsMin: 60     // transitions encre/fond sur tout le viseur (sinon : trop peu de texte)
+  };
 
-    // Seuil de détection typographique (plus exigeant pour les cibles expertes/complexes)
-    var seuilExigence = estComplexe ? 22 : 15;
-    var texteDetecte = densiteTypographique >= seuilExigence;
+  function echecTexte(raison, valeur, stats) {
+    var m = {
+      population: '⚠️ Pas de texte imprimé net au viseur (fond et encre mal séparés, ' + valeur + ' %). Cadre un titre, une étiquette ou une page de face, en gros plan.',
+      contraste: '⚠️ Contraste insuffisant entre le texte et son fond (' + valeur + ' %). Cherche un texte plus sombre sur fond clair (ou l’inverse).',
+      encre: '⚠️ Part de texte dans le viseur inadaptée (' + valeur + ' %) : rapproche-toi du texte ou vise un passage plus aéré.',
+      traits: '⚠️ Marques trop épaisses pour de la typographie (traits de ' + valeur + ' % du viseur) : vise du texte imprimé, pas un logo ni un aplat.',
+      creux: '⚠️ Trop d’espace entre les caractères visés (' + valeur + ' % du viseur) : rapproche-toi ou vise un passage plus dense.',
+      irregularite: '⚠️ Motif trop régulier pour du texte (rayures, grille, touches…) : vise de la typographie imprimée.',
+      lignes: '⚠️ Une seule ligne de texte détectée : cadre au moins deux lignes (titre et auteur, étiquette complète…).',
+      transitions: '⚠️ Trop peu de texte dans le viseur (' + valeur + ' transitions) : rapproche-toi ou active le Gros plan.'
+    };
+    var r = echec(m[raison] || m.population, 0);
+    if (stats) r.stats = stats;
+    return r;
+  }
 
-    // 2. Traitement selon dictionnaire ou thématique
+  function mediane(t) {
+    if (!t.length) return 0;
+    var c = t.slice().sort(function (a, b) { return a - b; });
+    return c[Math.floor(c.length / 2)];
+  }
 
-    // Cible experte : Mot mystère du capitaine (SECRET, ABYSSES, ENIGME, CHRONO...)
-    if (estComplexe || dictionnaire === MOTS_MYSTERE) {
-      if (texteDetecte && densiteTypographique >= 22) {
-        return {
-          succes: true,
-          score: densiteTypographique,
-          message: '🟢 Mot secret identifié (Netteté ' + densiteTypographique + '%) ! Mot de passe validé.'
-        };
+  function analyserTexteNet(pixels, w, h, options) {
+    options = options || {};
+    var minLignes = options.minLignes || 2;
+    var cx = Math.floor(w / 2), cy = Math.floor(h / 2);
+    var R = Math.floor(Math.min(w, h) * TEXTE.rayon);
+    var D = 2 * R;
+    var pas = Math.max(1, Math.round(Math.min(w, h) / 240));
+    var NC = TEXTE.classes;
+    var stats = {};
+    var hist = [], i;
+    for (i = 0; i < NC; i++) hist.push(0);
+    var total = 0;
+
+    function lum(x, y) {
+      var k = (y * w + x) * 4;
+      return (0.299 * pixels[k] + 0.587 * pixels[k + 1] + 0.114 * pixels[k + 2]) / 255;
+    }
+
+    /* 1. Histogramme de luminance du disque central, puis séparation fond / encre (Otsu). */
+    for (var dy = -R; dy <= R; dy += pas) {
+      for (var dx = -R; dx <= R; dx += pas) {
+        if (dx * dx + dy * dy > R * R) continue;
+        var x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        hist[Math.min(NC - 1, Math.floor(lum(x, y) * NC))]++;
+        total++;
       }
-      return {
-        succes: false,
-        score: densiteTypographique,
-        message: '⚠️ Typographie insuffisante pour le mot secret (Netteté ' + densiteTypographique + '% / 22% requis). Cadrez le mot en gros plan net.'
-      };
     }
+    if (total < 100) return echecTexte('transitions', 0);
 
-    // Destinations (villes, pays, lieux touristiques)
-    if (dictionnaire === MOTS_DESTINATIONS) {
-      if (texteDetecte && densiteTypographique >= 18) {
-        return {
-          succes: true,
-          score: densiteTypographique,
-          message: '🟢 Destination identifiée (Netteté ' + densiteTypographique + '%) ! Cible validée.'
-        };
+    var somme = 0;
+    for (i = 0; i < NC; i++) somme += i * hist[i];
+    var moy = somme / total, varT = 0;
+    for (i = 0; i < NC; i++) varT += hist[i] * (i - moy) * (i - moy);
+    varT /= total;
+
+    var cum = 0, cumPond = 0, meilleur = -1, t = 0;
+    for (var c = 0; c < NC - 1; c++) {
+      cum += hist[c];
+      if (!cum) continue;
+      var reste = total - cum;
+      if (!reste) break;
+      cumPond += c * hist[c];
+      var mB = cumPond / cum, mF = (somme - cumPond) / reste;
+      var entre = cum * reste * (mB - mF) * (mB - mF);
+      if (entre > meilleur) { meilleur = entre; t = c; }
+    }
+    var pSombre = 0, pondSombre = 0;
+    for (i = 0; i <= t; i++) { pSombre += hist[i]; pondSombre += i * hist[i]; }
+    var mSombre = pondSombre / Math.max(1, pSombre);
+    var mClair = (somme - pondSombre) / Math.max(1, total - pSombre);
+    var eta = varT > 0 ? (meilleur / (total * total)) / varT : 0;
+    var contraste = (mClair - mSombre) / NC;
+    var partEncre = Math.min(pSombre, total - pSombre) / total;
+    var encreSombre = pSombre <= total - pSombre;   // l'encre est la population minoritaire
+    var frontiere = (t + 0.5) / NC;
+    stats.separation = Math.round(eta * 100);
+    stats.contraste = Math.round(contraste * 100);
+    stats.partEncre = Math.round(partEncre * 100);
+
+    if (eta < TEXTE.separationMin) return echecTexte('population', Math.round(eta * 100), stats);
+    if (contraste < TEXTE.contrasteMin) return echecTexte('contraste', Math.round(contraste * 100), stats);
+    if (partEncre < TEXTE.encreMin || partEncre > TEXTE.encreMax) return echecTexte('encre', Math.round(partEncre * 100), stats);
+
+    /* 2–4. Profil ligne à ligne : pleins, creux, transitions, lignes de texte.
+       Pour chaque rangée du disque on relève la suite alternée pleins / creux ;
+       les deux segments des extrémités (marges, ou lettres coupées par le bord du
+       viseur) sont écartés : ils ne disent rien de la typographie. */
+    var traits = [], creux = [], transitionsParLigne = [], cvsLigne = [];
+    var pasY = Math.max(1, Math.round(pas * 0.6));
+    var totalTransitions = 0;
+    function estEncre(l) { return encreSombre ? l < frontiere : l >= frontiere; }
+
+    for (var ry = -R; ry <= R; ry += pasY) {
+      var yL = cy + ry;
+      if (yL < 0 || yL >= h) continue;
+      var demi = Math.floor(Math.sqrt(Math.max(0, R * R - ry * ry)));
+      var precedent = null, longueur = 0;
+      var series = [];
+      for (var rx = -demi; rx <= demi; rx++) {
+        var xL = cx + rx;
+        if (xL < 0 || xL >= w) continue;
+        var encre = estEncre(lum(xL, yL));
+        if (precedent === null) { precedent = encre; longueur = 1; }
+        else if (encre === precedent) { longueur++; }
+        else { series.push({ encre: precedent, n: longueur }); precedent = encre; longueur = 1; }
       }
-    }
+      if (precedent !== null) series.push({ encre: precedent, n: longueur });
+      if (series.length > 2) { series.shift(); series.pop(); } else { series = []; }
 
-    // Formats de disques / médias (VINYLE, CD, DVD)
-    if (dictionnaire === MOTS_FORMATS) {
-      if (texteDetecte && densiteTypographique >= 18) {
-        return {
-          succes: true,
-          score: densiteTypographique,
-          message: '🟢 Mention de format validée (Netteté ' + densiteTypographique + '%) ! Format média confirmé.'
-        };
+      var trans = Math.max(0, series.length - 1);
+      var pleinsLigne = [];
+      for (var q = 0; q < series.length; q++) {
+        if (series[q].encre) { traits.push(series[q].n); pleinsLigne.push(series[q].n); }
+        else creux.push(series[q].n);
       }
-    }
-
-    // Mots maritimes
-    if (dictionnaire === MOTS_MARITIMES) {
-      var bleu = analyserCouleur(pixels, w, h, { hMin: 180, hMax: 248, sMin: 0.24, vMin: 0.16, vMax: 1.0 }, 'océan');
-      if (bleu.succes || (texteDetecte && densiteTypographique >= 20)) {
-        return {
-          succes: true,
-          score: Math.max(bleu.score, densiteTypographique),
-          message: '🟢 Typographie / Thématique maritime validée (Score ' + Math.max(bleu.score, densiteTypographique) + '%) ! Ouvrage confirmé.'
-        };
+      /* Irrégularité PROPRE à la rangée : des lettres ont des pleins de largeurs
+         variées ; des touches, des rayures ou des briques alignées, non. */
+      if (pleinsLigne.length >= 3) {
+        var mL = 0, u;
+        for (u = 0; u < pleinsLigne.length; u++) mL += pleinsLigne[u];
+        mL /= pleinsLigne.length;
+        var eL = 0;
+        for (u = 0; u < pleinsLigne.length; u++) { var dL = pleinsLigne[u] - mL; eL += dL * dL; }
+        eL = Math.sqrt(eL / pleinsLigne.length);
+        cvsLigne.push(mL > 0 ? eL / mL : 0);
       }
+      transitionsParLigne.push(trans);
+      totalTransitions += trans;
     }
 
-    // Prix se terminant par ,99 € ou XX€99
-    if (dictionnaire === MOTS_PRIX) {
-      if (texteDetecte && densiteTypographique >= 18) {
-        return {
-          succes: true,
-          score: densiteTypographique,
-          message: '🟢 Étiquette de prix se terminant par ,99 € repérée (Densité ' + densiteTypographique + '%) ! Montant en rayon validé.'
-        };
-      }
-    }
+    stats.transitions = totalTransitions;
+    if (totalTransitions < TEXTE.transitionsMin) return echecTexte('transitions', totalTransitions, stats);
+    if (!traits.length) return echecTexte('transitions', totalTransitions, stats);
 
-    // Autres dictionnaires (FNAC, Espace, Tome, Audio, Tech, PEGI)
-    if (texteDetecte && densiteTypographique >= 18) {
-      return {
-        succes: true,
-        score: densiteTypographique,
-        message: '🟢 Texte net identifié pour : ' + labelCible + ' (Netteté ' + densiteTypographique + '%) ! Cible validée.'
-      };
+    var medTrait = mediane(traits), medCreux = mediane(creux);
+    stats.traitPct = Math.round((medTrait / D) * 100);
+    stats.creuxPct = medCreux ? Math.round((medCreux / D) * 100) : 0;
+    if (medTrait > TEXTE.traitMax * D) return echecTexte('traits', stats.traitPct, stats);
+    if (medCreux > TEXTE.creuxMax * D) return echecTexte('creux', stats.creuxPct, stats);
+
+    var irregularite;
+    if (cvsLigne.length >= 5) {
+      irregularite = mediane(cvsLigne);
+    } else {
+      var moyT = 0, k;
+      for (k = 0; k < traits.length; k++) moyT += traits[k];
+      moyT /= traits.length;
+      var ecT = 0;
+      for (k = 0; k < traits.length; k++) { var dT = traits[k] - moyT; ecT += dT * dT; }
+      ecT = Math.sqrt(ecT / traits.length);
+      irregularite = moyT > 0 ? ecT / moyT : 0;
     }
+    stats.irregularite = Math.round(irregularite * 100);
+    if (irregularite < TEXTE.irregulariteMin) return echecTexte('irregularite', stats.irregularite, stats);
+
+    /* Lignes : bandes de rangées « avec texte » (≥ 2 transitions) séparées par des
+       rangées presque vides (≤ 1 transition : interlignes). */
+    var lignes = 0, dansLigne = false, k2;
+    for (k2 = 0; k2 < transitionsParLigne.length; k2++) {
+      var actif = transitionsParLigne[k2] >= 2;
+      if (actif && !dansLigne) lignes++;
+      dansLigne = actif;
+    }
+    stats.lignes = lignes;
+    if (lignes < minLignes) return echecTexte('lignes', lignes, stats);
 
     return {
-      succes: false,
-      score: densiteTypographique,
-      message: '⚠️ Texte non reconnu pour ' + labelCible + ' (Netteté ' + densiteTypographique + '%). Rapprochez-vous, activez la Macro ou le Zoom et cadrez les caractères nets au centre.'
+      succes: true,
+      score: Math.round(eta * 100),
+      message: '🟢 Texte imprimé net capturé (séparation fond/encre ' + Math.round(eta * 100) + ' %, ' + lignes + ' ligne' + (lignes > 1 ? 's' : '') + ', traits de ' + stats.traitPct + ' % du viseur) ! Cible validée.',
+      stats: stats
+    };
+  }
+
+  /* Étiquette de prix : du texte net (une ligne suffit) DANS un rectangle
+     délimité — la couleur de l'étiquette (médiane du tout petit disque central :
+     le matelot la vise) s'interrompt sur au moins 3 côtés (gauche, droite, haut,
+     bas) entre 12 % et 48 % du côté court depuis le centre. Une page ouverte qui
+     remplit tout le cadre n'a pas de bord : c'est « texte », pas « étiquette ». */
+  function analyserEtiquettePrix(pixels, w, h) {
+    var base = analyserTexteNet(pixels, w, h, { minLignes: 1 });
+    if (!base.succes) return base;
+    var cx = Math.floor(w / 2), cy = Math.floor(h / 2), court = Math.min(w, h);
+    var pasD = Math.max(1, Math.round(court / 100));
+    function lum(x, y) {
+      if (x < 0 || y < 0 || x >= w || y >= h) return -1;
+      var k = (y * w + x) * 4;
+      return (0.299 * pixels[k] + 0.587 * pixels[k + 1] + 0.114 * pixels[k + 2]) / 255;
+    }
+    var rc = Math.max(3, Math.round(court * 0.05)), echantillon = [];
+    for (var yy = cy - rc; yy <= cy + rc; yy += 2) {
+      for (var xx = cx - rc; xx <= cx + rc; xx += 2) {
+        if ((xx - cx) * (xx - cx) + (yy - cy) * (yy - cy) <= rc * rc) echantillon.push(lum(xx, yy));
+      }
+    }
+    var lumEtiquette = mediane(echantillon);
+    function surEtiquette(x, y) { return Math.abs(lum(x, y) - lumEtiquette) < 0.15; }
+    /* Un bord est trouvé quand 3 pas successifs quittent la couleur de l'étiquette
+       (les lettres, elles, sont fines : on les traverse sans conclure). */
+    var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    var dec = Math.round(court * 0.08);
+    var cotes = 0;
+    for (var d = 0; d < dirs.length; d++) {
+      var suite = 0, trouve = false;
+      for (var dist = Math.round(court * 0.12); dist <= Math.round(court * 0.48); dist += pasD) {
+        var hors = 0;
+        for (var o = -1; o <= 1; o++) {
+          var x = cx + dirs[d][0] * dist + (dirs[d][0] === 0 ? o * dec : 0);
+          var y = cy + dirs[d][1] * dist + (dirs[d][1] === 0 ? o * dec : 0);
+          if (!surEtiquette(x, y)) hors++;
+        }
+        if (hors >= 2) { suite++; if (suite >= 3) { trouve = true; break; } }
+        else { suite = 0; }
+      }
+      if (trouve) cotes++;
+    }
+    if (cotes < 3) {
+      return echec('⚠️ Texte net, mais pas d’étiquette délimitée (' + cotes + '/4 bords) : recule un peu pour voir tout le pourtour de l’étiquette de prix.', base.score);
+    }
+    return {
+      succes: true,
+      score: base.score,
+      message: '🟢 Étiquette délimitée (' + cotes + '/4 bords) avec texte net capturée ! Cible validée.'
     };
   }
 
@@ -1034,17 +1089,8 @@
     touches_clavier: 'Clavier / touches',
     double_cercle_optique: 'Deux cercles',
     forme_cube: 'Objet cubique',
-    ocr_mer: 'Mot mer / océan',
-    ocr_prix: 'Prix en ,99 €',
-    ocr_fnac: 'Mention / logo Fnac',
-    ocr_format: 'Format média',
-    ocr_espace: 'Mot espace',
-    ocr_tome: 'Tome / volume',
-    ocr_audio: 'Mention audio',
-    ocr_tech: 'Mention tech / sans-fil',
-    ocr_age_pegi: 'Âge / PEGI',
-    ocr_destination: 'Destination / lieu',
-    ocr_mot: 'Mot secret'
+    texte_imprime: 'Texte net',
+    etiquette_prix: 'Étiquette de prix'
   };
 
   function formaterCibles(liste) {
@@ -1709,7 +1755,7 @@
       }
     });
 
-    /* ---------------- CHRONOMÈTRE DE 3 MINUTES (180 SECONDES) ---------------- */
+    /* ---------------- CHRONOMÈTRE DE 4 MINUTES (240 SECONDES) ---------------- */
     function formatTemps(sec) {
       var m = Math.floor(sec / 60);
       var s = sec % 60;
@@ -1755,6 +1801,19 @@
     catalogue: CATALOGUE_DEFIS,
     getCiblesEquipe: getCiblesEquipe,
     formaterCibles: formaterCibles,
-    sauvegarderEtatEquipe: sauvegarderEtatEquipe
+    sauvegarderEtatEquipe: sauvegarderEtatEquipe,
+    /* Accès aux mesureurs pour les tests Node (tools/) — aucun effet sur le jeu. */
+    _interne: {
+      DUREE_MISSION_SEC: DUREE_MISSION_SEC, SEVERITE: SEVERITE, QUALITE: QUALITE, TEXTE: TEXTE,
+      seuil: seuil, verifierQualite: verifierQualite, mesurerQualite: mesurerQualite,
+      analyserTexteNet: analyserTexteNet, analyserEtiquettePrix: analyserEtiquettePrix,
+      analyserCouleur: analyserCouleur, analyserNoirProfond: analyserNoirProfond,
+      analyserBlancArgent: analyserBlancArgent, analyserEcranAllume: analyserEcranAllume,
+      analyserObjetRond: analyserObjetRond, analyserFormeRectanglePortrait: analyserFormeRectanglePortrait,
+      analyserFormeCarree: analyserFormeCarree, analyserObjetCylindrique: analyserObjetCylindrique,
+      analyserMotifRayures: analyserMotifRayures, analyserDoreOr: analyserDoreOr,
+      analyserTouchesClavier: analyserTouchesClavier, analyserDoubleCercle: analyserDoubleCercle,
+      analyserArcEnCiel: analyserArcEnCiel, analyserFormeCube: analyserFormeCube
+    }
   };
 })();

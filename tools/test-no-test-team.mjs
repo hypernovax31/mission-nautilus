@@ -93,8 +93,8 @@ test('index.html : filtrage public strict et conservation admin', () => {
 // 6. CACHE & SERVICE WORKER (sw.js)
 test('sw.js : version du cache incrémentée et cohérence des versions precache', () => {
   const sw = fs.readFileSync('sw.js', 'utf8');
-  assert(sw.includes('equipage-actif.js?v=11'), 'sw.js doit inclure equipage-actif.js?v=11');
-  assert(sw.includes('palier-annonces.js?v=6'), 'sw.js doit inclure palier-annonces.js?v=6');
+  assert(sw.includes('equipage-actif.js?v=12'), 'sw.js doit inclure equipage-actif.js?v=12');
+  assert(sw.includes('palier-annonces.js?v=7'), 'sw.js doit inclure palier-annonces.js?v=7');
   assert(sw.includes('records-palier.js?v=3'), 'sw.js doit inclure records-palier.js?v=3');
 });
 

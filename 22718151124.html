@@ -350,8 +350,10 @@ const ZONE_RECHERCHE_HINT = "Rayon Photo & Drone";
   async function propagerVictoire(res) {
     var ident = await monIdentite();
     var equipage = (ident && !ident.isTest && ident.teamCode) || localStorage.getItem('nautilusCurrentTeam') || null;
+    /* Le sas du Palier 8 n'est PAS ouvert automatiquement par cette victoire :
+       comme pour les autres paliers, le QR Code de la zone doit être scanné
+       (bouton « 📷 Scanner le QR Code trouvé » de l'écran de victoire). */
     try {
-      localStorage.setItem('nautilusUnlock:palier:23819161225', 'ok');
       localStorage.setItem('nautilusStepDone:palier:22718151124', 'ok');
     } catch (e) {}
     if (!equipage || enModeTest() || apercuAdminAutorise()) {
