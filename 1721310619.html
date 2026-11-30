@@ -228,7 +228,7 @@
 <script src="equipage-actif.js?v=12"></script>
 <script>window.EquipageActif.init();</script>
 <!-- Moteur de mots croisés (générique) + données : 11 mots « rétro-futuristes » -->
-<script src="mots-croises.js?v=9"></script>
+<script src="mots-croises.js?v=10"></script>
 <!-- Écran de VICTOIRE commun à TOUS les paliers (même page de victoire
      que le Palier 1) : badge, stats, panneau pliable « DIRECTION VERS
      LA ZONE DE RECHERCHE ». -->
@@ -255,7 +255,11 @@
    qui reprend SA partie sur le même appareil. La victoire inscrit
    « livres » dans completedSteps de l'équipage (mêmes champs que le
    Palier 1) et lève les blocages personnels encore actifs de
-   l'équipage, comme advanceTeam() du Palier 1. */
+    l'équipage, comme advanceTeam() du Palier 1.
+    GRILLE PARTAGÉE : les mots trouvés sont consignés dans le document de
+    l'équipage (champ « motsCroises ») — un coéquipier qui prend le relais
+    retrouve la grille avec les mots déjà validés et le chrono CUMULÉ de
+    l'équipage ; les erreurs restent personnelles (voir lireGrilleEquipe). */
 (function () {
   'use strict';
   /* Repli ANONYME uniquement (joueur sans Code Matelot) — le canal
@@ -512,6 +516,61 @@
     }).catch(function () {});
   }
 
+  /* ============ GRILLE PARTAGÉE DE L'ÉQUIPAGE ============
+     Les mots TROUVÉS appartiennent à l'équipage, pas à l'appareil : ils
+     sont consignés dans le document Firestore de l'équipage (teams/{code},
+     champ « motsCroises » : { motsJustes, t0, updatedAt, by } — même
+     endroit que la partie de bataille navale du Palier 4). Un coéquipier
+     qui prend le relais (matelot « en surface », appareil changé,
+     application refermée) retrouve la grille AVEC les mots déjà validés ;
+     le chrono, lui, est celui de l'équipage (t0 = son premier départ) :
+     le « Temps de l'équipage » du bilan et le record sont CUMULÉS sur toutes
+     les sessions de l'équipage. Les ERREURS restent personnelles (3 par
+     matelot, jamais partagées).
+     Écriture par CHEMIN de champ (motsCroises.motsJustes.h1 = true) :
+     deux matelots validant deux mots différents au même instant ne
+     s'écrasent pas. Une panne réseau ne bloque jamais le jeu : les mots
+     restent sur l'appareil et repartent à la prochaine validation.
+     Mode test / aperçu organisateur / joueur anonyme : rien n'est lu ni
+     écrit. La victoire efface l'état (propagerVictoire) ; le reset
+     « progression » du panneau admin aussi. */
+  var _partageEquipe = null;   /* code de l'équipage de la partie partagée (null : pas de partage) */
+
+  /* Lit l'état partagé de l'équipage. Renvoie { ok:true, etat } où etat =
+     { motsJustes, t0 } ou null (aucune partie entamée) ; { ok:false } si
+     la lecture a échoué (hors ligne) — on partage alors sans reprendre
+     d'état plutôt que de rejouer une grille fausse. */
+  async function lireGrilleEquipe(teamCode) {
+    try {
+      var x = await window.NautilusBlocages.db();
+      var snap = await x.fs.getDoc(x.fs.doc(x.db, 'teams', teamCode));
+      var mc = snap.exists() ? (snap.data() || {}).motsCroises : null;
+      if (!mc || typeof mc !== 'object') return { ok: true, etat: null };
+      var mj = (mc.motsJustes && typeof mc.motsJustes === 'object') ? mc.motsJustes : {};
+      /* Grille déjà complète (victoire non consignée ?) : on ne la reprend
+         pas, l'équipage rejoue une grille neuve. */
+      if (Object.keys(mj).length >= MOTS.length) return { ok: true, etat: null };
+      return { ok: true, etat: { motsJustes: mj, t0: (typeof mc.t0 === 'number') ? mc.t0 : null } };
+    } catch (e) {
+      return { ok: false };
+    }
+  }
+
+  /* Écrit un morceau d'état partagé — les clés de { champs }
+     ('motsJustes.h1', t0, by…) sont préfixées « motsCroises. ». Silencieux
+     en cas de panne (une ligne d'avertissement au journal). */
+  async function ecrireGrilleEquipe(champs) {
+    if (!_partageEquipe) return;
+    try {
+      var x = await window.NautilusBlocages.db();
+      var patch = { 'motsCroises.updatedAt': new Date().toISOString() };
+      Object.keys(champs || {}).forEach(function (k) { patch['motsCroises.' + k] = champs[k]; });
+      await x.fs.updateDoc(x.fs.doc(x.db, 'teams', _partageEquipe), patch);
+    } catch (e) {
+      journal("⚠️ Mots trouvés non partagés avec l'équipage (connexion ?) — ils restent sur cet appareil.", 'warning');
+    }
+  }
+
   /* Inscription Firestore : mêmes champs que le Palier 1 (progression
      partagée + annonce verte aux autres équipages). L'équipage est celui
      du matelot identifié quand il existe (sa fiche fait foi). Firebase
@@ -540,10 +599,17 @@
         lastStepCompleted: 'livres',
         lastStepCompletedAt: new Date().toISOString(),
         lastStepCompletedLabel: 'Palier 2',
-        lastStepCompletedBy: (ident && !ident.isTest) ? ident.name : 'Un matelot'
+        lastStepCompletedBy: (ident && !ident.isTest) ? ident.name : 'Un matelot',
+        /* La grille partagée a vécu : partie terminée, plus aucun mot à
+           reprendre (le prochain passage de l'équipage ici — après un
+           reset « progression » — repart d'une grille neuve). */
+        motsCroises: x.fs.deleteField()
       });
       /* Record de temps de résolution du Palier 2 (records-palier.js) :
-         écrit dans game/records partagé, silencieux en cas de panne. */
+         écrit dans game/records partagé, silencieux en cas de panne.
+         Temps CUMULÉ de l'équipage : t0Partie est le premier départ de
+         l'équipage sur ce palier (grille partagée), pas celui du matelot
+         qui termine la grille. */
       if (typeof window.NautilusRecords !== 'undefined') {
         var NOMS_EQUIPES = { NEMO: 'Nemo', NAUTILUS: 'Nautilus', ARONNAX: 'Aronnax', NEDLAND: 'Ned Land' };
         var dureeSec = t0Partie ? Math.max(0, Math.round((Date.now() - t0Partie) / 1000)) : 0;
@@ -585,7 +651,7 @@
       equipe: equipe,
       bravo: (ident && !ident.isTest) ? ident.name : 'Matelot Concepteur',
       stats: [
-        { valeur: mm + ':' + ss, label: 'Temps utilisé' },
+        { valeur: mm + ':' + ss, label: 'Temps de l\'équipage' }, /* CUMULÉ : depuis le premier départ de l'équipage (grille partagée) */
         { valeur: MOTS.length + '/' + MOTS.length, label: 'Mots validés' },
         { valeur: String(nbErreurs || 0), label: (nbErreurs > 1 ? 'Erreurs' : 'Erreur') }
       ],
@@ -665,15 +731,51 @@
         if (jusqua > Date.now()) { afficherBlocage(jusqua, null); return; }
       }
     }
+    /* GRILLE PARTAGÉE : lue AVANT d'armer la grille — le moteur repose les
+       mots déjà trouvés par l'équipage et le chrono repart de leur total
+       (t0 = premier départ de l'équipage). Jamais en mode test, aperçu ou
+       joueur anonyme. */
+    var partage = null, identPartage = null;
+    if (!enModeTest() && !apercuAdminAutorise()) {
+      identPartage = await monIdentite();
+      if (identPartage && !identPartage.isTest && identPartage.teamCode) {
+        _partageEquipe = identPartage.teamCode;
+        partage = await lireGrilleEquipe(_partageEquipe);
+      }
+    }
+    var etatPartage = (partage && partage.ok) ? partage.etat : null;
     afficherVueEpreuve();  /* la partie démarre : il ne reste QUE l'encart du mini-jeu (ni héros, ni journal, ni sas, ni briefing) */
-    t0Partie = Date.now(); /* chrono du bilan de l'écran de victoire */
+    t0Partie = (etatPartage && etatPartage.t0) ? etatPartage.t0 : Date.now(); /* chrono CUMULÉ de l'équipage (ou de la partie neuve) */
     majVoyants(0);
-    statut("✍️ <b>" + MOTS.length + " mots à retrouver</b> — lis une définition, écris la réponse dans la grille. <b>3 erreurs max</b>.");
+    var nRepri = etatPartage ? Object.keys(etatPartage.motsJustes).length : 0;
+    if (nRepri > 0) {
+      statut("🔁 <b>Reprise de la grille de l'équipage</b> — " + nRepri + " mot" + (nRepri > 1 ? 's' : '') + " déjà validé" + (nRepri > 1 ? 's' : '') + " par un coéquipier, il en reste " + (MOTS.length - nRepri) + ". <b>3 erreurs max</b>.");
+      journal('🔁 Grille partagée : reprise avec ' + nRepri + ' mot(s) déjà trouvé(s) par l\'équipage.', 'info');
+    } else {
+      statut("✍️ <b>" + MOTS.length + " mots à retrouver</b> — lis une définition, écris la réponse dans la grille. <b>3 erreurs max</b>.");
+    }
+    if (_partageEquipe && partage && partage.ok && !(etatPartage && etatPartage.t0)) {
+      /* Premier départ de l'équipage sur ce palier (ou départ jamais
+         consigné) : son chrono cumulé démarre ici et est écrit tout de
+         suite — un coéquipier qui reprend plus tard hérite de ce départ. */
+      var champsT0 = { t0: t0Partie, by: (identPartage && identPartage.name) || '' };
+      ecrireGrilleEquipe(champsT0);
+    }
     window.NautilusMotsCroises.init($('mcHost'), {
       mots: MOTS,
       maxErreurs: 3,
+      etatInitial: etatPartage ? { motsJustes: etatPartage.motsJustes } : null,
       onErreur: onErreur,
       onMotValide: function (m) { acte('valide une réponse', 'success'); },
+      /* Chaque mot trouvé est consigné pour l'équipage (par chemin de
+         champ : jamais d'écrasement entre deux matelots simultanés). */
+      onChangement: function (etat) {
+        if (!etat || !etat.mot) return;
+        var champs = {};
+        champs['motsJustes.' + etat.mot.dir + etat.mot.num] = true;
+        champs.by = (_ident && !_ident.isTest) ? _ident.name : '';
+        ecrireGrilleEquipe(champs);
+      },
       onVictoire: onVictoire
     });
   }
@@ -692,7 +794,7 @@
     consignes: [
       { ico: '✍️', html: "<b>" + MOTS.length + " mots à retrouver</b> — chaque définition cache un article de vos rayons." },
       { ico: '⏱️', html: "<b>Plongée en mer calme</b> : aucun chronomètre pour répondre." },
-      { ico: '🚨', warn: true, html: "<b>3 erreurs maximum</b> : la 3ème erreur allume tous les voyants et provoque la remontée en surface — un équipier prend le relais." }
+      { ico: '🚨', warn: true, html: "<b>3 erreurs maximum</b> : la 3ème erreur allume tous les voyants et provoque la remontée en surface — un équipier prend le relais et retrouve la grille avec les mots déjà trouvés." }
     ],
     cta: '⚓ PRENDRE LES COMMANDES',
     onDepart: function () {
@@ -811,6 +913,6 @@
 <script src="fnac-lecteur.js?v=1"></script>
 <script src="photo-defi.js?v=2" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=37" type="module"></script>
+<script src="admin-button.js?v=38" type="module"></script>
 </body>
 </html>

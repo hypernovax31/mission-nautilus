@@ -9,12 +9,21 @@
      mots: [ { num, dir:'h'|'v', row, col, reponse:'ALBUM',
                definition:'…' } ],
      maxErreurs: 3,                     // défaut 3
-     onErreur(erreurs, max),            // appelé à chaque mot faux
-     onMotValide(mot),                  // appelé à chaque mot trouvé
-     onVictoire()                       // grille entièrement juste
-   })
+      onErreur(erreurs, max),            // appelé à chaque mot faux
+      onMotValide(mot),                  // appelé à chaque mot trouvé
+      onVictoire(),                      // grille entièrement juste
+      onChangement({ motsJustes, mot }), // après CHAQUE mot trouvé de CETTE
+                                         // partie (jamais à la restauration)
+      etatInitial: { motsJustes: { h1: true, v6: true } }
+                                         // grille PARTAGÉE reprise : les mots
+                                         // déjà trouvés (autre matelot, autre
+                                         // appareil, autre session) sont reposés
+                                         // verts et verrouillés, sans déclencher
+                                         // onMotValide / onChangement. Les
+                                         // erreurs, elles, ne se partagent pas.
+    })
 
-   ERGONOMIE « moderne » : clic sur une case OU une définition pour
+    ERGONOMIE « moderne » : clic sur une case OU une définition pour
    choisir le mot, surlignage or du mot actif, saisie qui avance
    toute seule EN SAUTANT les lettres déjà posées (croisements,
    cases verrouillées), retour arrière qui recule, validation
@@ -152,6 +161,12 @@
         var def = hote.querySelector('.mc-def[data-num="' + mot.num + '"][data-dir="' + mot.dir + '"]');
         if (def) def.classList.add('mc-def-ok');
         if (typeof opts.onMotValide === 'function') opts.onMotValide(mot);
+        /* État partagé (page Palier 2) : on signale le mot TROUVÉ ici avec
+           la table complète des mots justes — la page le consigne pour
+           l'équipage. Un mot RESTAURÉ (etatInitial) ne passe jamais par ici. */
+        if (typeof opts.onChangement === 'function') {
+          opts.onChangement({ motsJustes: Object.assign({}, motsJustes), mot: mot });
+        }
         /* victoire ? */
         if (!fini && mots.every(function (m) { return motsJustes[m.dir + m.num]; })) {
           fini = true;
@@ -354,6 +369,36 @@
 
     hote.appendChild(grille);
     hote.appendChild(defs);
+
+    /* ---------- Reprise d'une grille PARTAGÉE (option etatInitial) ----------
+       Les mots déjà validés par l'équipage (autre matelot, autre appareil,
+       autre session) sont REPOSÉS tels quels : lettres affichées, cases
+       verrouillées et vertes, badge ✔ sur la définition. Aucun callback
+       n'est déclenché pour eux — ce ne sont pas des trouvailles de cette
+       partie. Les clés inconnues (données périmées) sont ignorées. Une
+       grille déjà complète est simplement affichée finie (la page ne la
+       propose pas : elle repart alors de zéro). Aucune sélection au départ,
+       comme sur une grille neuve — le matelot clique une définition. */
+    var initial = (opts.etatInitial && opts.etatInitial.motsJustes) || null;
+    if (initial) {
+      var reste = 0;
+      mots.forEach(function (m) {
+        if (!initial[m.dir + m.num]) { reste++; return; }
+        motsJustes[m.dir + m.num] = true;
+        caseDuMot(m).forEach(function (k, i) {
+          saisie[k] = m.solution[i];
+          verrouille[k] = true;
+          var el = hote.querySelector('[data-k="' + k + '"]');
+          if (!el) return;
+          el.classList.add('mc-juste');
+          var input = el.querySelector('.mc-input');
+          if (input) { input.value = m.solution[i]; input.readOnly = true; }
+        });
+        var def = hote.querySelector('.mc-def[data-num="' + m.num + '"][data-dir="' + m.dir + '"]');
+        if (def) def.classList.add('mc-def-ok');
+      });
+      if (mots.length && !reste) { fini = true; hote.classList.add('mc-termine'); }
+    }
 
     return {
       /* Exports utiles aux tests et au pilotage page. */

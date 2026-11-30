@@ -6345,14 +6345,53 @@ function qrDataUri(text, opts){
    * Conserve la progression (palier, failCount, etc.) — seul l'équipage est purgé.
    * Double confirmation obligatoire (action irréversible).
    */
+  /* ---------- RECORDS : purge des temps des matelots / équipages supprimés ----------
+     game/records est UN document partagé par tous les paliers
+     ({ start:[…], livres:[…], … } — records-palier.js ; une entrée
+     { s, m, e, at } par temps validé : m = nom du matelot, e = équipage).
+     Sans purge ici, un matelot ou un équipage supprimé du panneau admin
+     continuait d'apparaître dans les menus « records » de tous les paliers.
+       purgerRecords({ equipageNom, equipageCode })  → tous les temps de l'équipage
+       purgerRecords({ matelotNom })                  → les temps de ce matelot
+     Noms comparés accents ôtés (simple()) ; équipage reconnu par son nom OU
+     son code (les pages inscrivent le code quand l'équipage est absent de
+     leur table de noms). Un matelot DÉPLACÉ ou renommé garde ses temps :
+     seule la SUPPRESSION les efface. Renvoie le nombre d'entrées effacées. */
+  async function purgerRecords(o){
+    o = o || {};
+    const nomsEquipe = [o.equipageNom, o.equipageCode].filter(Boolean).map(simple);
+    const nomMatelot = o.matelotNom ? simple(o.matelotNom) : null;
+    if(!nomsEquipe.length && !nomMatelot) return 0;
+    const ref = doc(db,'game','records');
+    const snap = await getDoc(ref);
+    if(!snap.exists()) return 0;
+    const data = snap.data();
+    const vise = e => {
+      if(!e || typeof e !== 'object') return false;
+      if(nomMatelot && simple(e.m) !== nomMatelot) return false;
+      if(nomsEquipe.length && !nomsEquipe.includes(simple(e.e))) return false;
+      return true;
+    };
+    const patch = {};
+    let n = 0;
+    Object.keys(data).forEach(step => {
+      const arr = Array.isArray(data[step]) ? data[step] : null;
+      if(!arr) return;
+      const garde = arr.filter(e => { if (vise(e)) { n++; return false; } return true; });
+      if(garde.length !== arr.length) patch[step] = garde;
+    });
+    if(n) await setDoc(ref, patch, { merge:true });
+    return n;
+  }
+
   async function resetAllMembers(){
-    const ok1 = confirm("⚠️ Action irréversible : vider l'équipage de toutes les équipes ?\n\nCela supprimera tous les noms de matelots inscrits ainsi que leurs Codes Matelot (reconnexion impossible).\nLes compteurs « en ligne » sont également remis à zéro.\nLa progression et le blocage des équipes ne sont PAS affectés.");
+    const ok1 = confirm("⚠️ Action irréversible : vider l'équipage de toutes les équipes ?\n\nCela supprimera tous les noms de matelots inscrits ainsi que leurs Codes Matelot (reconnexion impossible).\nLes compteurs « en ligne » sont également remis à zéro.\nLes temps enregistrés (records) de ces matelots sont effacés avec eux.\nLa progression et le blocage des équipes ne sont PAS affectés.");
     if(!ok1) return;
     const ok2 = confirm("Confirme une seconde fois : tu veux vraiment purger TOUS les membres ?");
     if(!ok2) return;
     try{
       await refreshAdminTeams();
-      let purged = 0;
+      let purged = 0, recs = 0;
       for(const t of effectiveTeams){
         const teamRef = doc(db,'teams',t.code);
         const snap = await getDoc(teamRef);
@@ -6400,8 +6439,14 @@ function qrDataUri(text, opts){
         await setDoc(doc(db,'teams',t.code,'morseSession','current'),
           { state:'idle', clearedAt:new Date().toISOString() })
           .catch(e => console.warn('reset session', t.code, e));
+
+        /* RECORDS : plus de matelots = plus de temps enregistrés à leurs noms
+           dans game/records (menus « records » de tous les paliers). La
+           progression de l'équipage, elle, reste (voir le confirm). */
+        try { recs += await purgerRecords({ equipageNom: t.name, equipageCode: t.code }); }
+        catch(e){ console.warn('purge records', t.code, e); }
       }
-      endAdminSession(`✅ ${purged} matelot(s) supprimé(s) · session fermée`);
+      endAdminSession(`✅ ${purged} matelot(s) supprimé(s)${recs ? ' · ' + recs + ' record(s) effacé(s)' : ''} · session fermée`);
       await loadTeams();
     }catch(err){
       console.error('NAUTILUS resetAllMembers error:', err);
@@ -6780,7 +6825,7 @@ function qrDataUri(text, opts){
     await refreshAdminTeams();
     if(!effectiveTeams.length){ alert('Aucune équipe dans la base.'); return; }
     const noms = effectiveTeams.map(t => t.name).join(', ');
-    const ok1 = confirm(`⚠️ Action irréversible : remettre à zéro la progression de ${effectiveTeams.length} équipe(s) ?\n\n(${noms})\n→ currentStep=start, failCount=0, blocages des matelots effacés, completedSteps=[]\n\nLes membres inscrits sont conservés.`);
+    const ok1 = confirm(`⚠️ Action irréversible : remettre à zéro la progression de ${effectiveTeams.length} équipe(s) ?\n\n(${noms})\n→ currentStep=start, failCount=0, blocages des matelots effacés, completedSteps=[]\n\nLes membres inscrits et les temps enregistrés (records) sont conservés.`);
     if(!ok1) return;
     const ok2 = confirm("Confirme une seconde fois : reset complet de la progression ?");
     if(!ok2) return;
@@ -6803,6 +6848,10 @@ function qrDataUri(text, opts){
           completedSteps: [],
           finishedAt: null,
           batailleNavale: deleteField(),
+          /* Idem pour la grille de mots croisés partagée du Palier 2
+             (mots déjà trouvés + chrono cumulé de l'équipage). Les
+             RECORDS de temps (game/records), eux, sont conservés. */
+          motsCroises: deleteField(),
           updatedAt: new Date().toISOString()
         });
         try { localStorage.removeItem('nautilusP4Partie:' + t.code); } catch(e){}
@@ -10297,6 +10346,14 @@ function qrDataUri(text, opts){
         await deleteDoc(doc(db,'matelots',code)).catch(() => {});
       }
 
+      /* RECORDS : ses temps disparaissent aussi des menus « records » des
+         paliers (game/records, entrées où m = son nom). Un matelot DÉPLACÉ
+         ou renommé garde les siens — seule la suppression les efface. */
+      if (victim && victim.name) {
+        try { await purgerRecords({ matelotNom: victim.name }); }
+        catch (e) { console.warn('purgerRecords:', e); }
+      }
+
       await renderAdminMembers();
       await loadTeams();
       endAdminSession(`✅ Membre supprimé · session fermée`);
@@ -10648,9 +10705,9 @@ function qrDataUri(text, opts){
         });
         teamEl.querySelector('.tt-del').addEventListener('click', async () => {
           if(isDefault){
-            if(!confirm(`⚠️ Supprimer l'équipe ${teamLabel} ?\n\n• Toute sa progression est perdue\n• Ses matelots sont supprimés (leurs codes ne fonctionneront plus)\n• Elle ne sera plus proposée à l'inscription\n• Pour confirmer, il faudra retaper "${teamLabel}" dans la fenêtre suivante.`)) return;
+            if(!confirm(`⚠️ Supprimer l'équipe ${teamLabel} ?\n\n• Toute sa progression est perdue\n• Ses matelots sont supprimés (leurs codes ne fonctionneront plus)\n• Ses temps enregistrés (records) sont effacés de tous les paliers\n• Elle ne sera plus proposée à l'inscription\n• Pour confirmer, il faudra retaper "${teamLabel}" dans la fenêtre suivante.`)) return;
           }else{
-            if(!confirm(`Supprimer définitivement l'équipe ${teamLabel} ?\n\n• Toute sa progression est perdue\n• Ses matelots sont supprimés`)) return;
+            if(!confirm(`Supprimer définitivement l'équipe ${teamLabel} ?\n\n• Toute sa progression est perdue\n• Ses matelots sont supprimés\n• Ses temps enregistrés (records) sont effacés de tous les paliers`)) return;
           }
           await adminDeleteTeam(code, isDefault);
         });
@@ -10753,6 +10810,18 @@ function qrDataUri(text, opts){
         }
       }
       await deleteDoc(doc(db,'teams',code));
+      /* Sous-collections : Firestore ne les supprime PAS avec leur parent.
+         Sans cette purge, une équipe recréée sous le même code ressuscitait
+         les actes du journal et la partie du mini-jeu de l'ancienne. */
+      const journalSnap = await getDocs(collection(db,'teams',code,'journal'));
+      for(const j of journalSnap.docs){ await deleteDoc(j.ref).catch(() => {}); }
+      await deleteDoc(doc(db,'teams',code,'morseSession','current')).catch(() => {});
+      /* RECORDS : les temps de l'équipage (game/records, tous paliers)
+         partent avec elle — ils n'apparaissent plus dans aucun menu
+         « records ». Jamais bloquant pour la suppression elle-même. */
+      let recs = 0;
+      try { recs = await purgerRecords({ equipageNom: label, equipageCode: code }); }
+      catch(e){ console.warn('purgerRecords:', e); }
       // Config : retirer des customTeams et ajouter aux obsolètes
       const cfgRef = doc(db,'game','config');
       const cfgSnap = await getDoc(cfgRef);
@@ -10766,7 +10835,7 @@ function qrDataUri(text, opts){
       await renderAdminTeams();
       await renderAdminMembers();
       await loadTeams();
-      endAdminSession(`✅ Équipe ${label} supprimée · session fermée`);
+      endAdminSession(`✅ Équipe ${label} supprimée${recs ? ' · ' + recs + ' record(s) effacé(s)' : ''} · session fermée`);
     }catch(err){
       console.error('adminDeleteTeam:', err);
       alert(`❌ Échec suppression : ${err.message || err}`);
@@ -11617,7 +11686,7 @@ window.PWAInstall = {
 <script src="palier4-bataille.js?v=3" defer></script>
 <script src="quiz-palier6.js?v=3" defer></script>
 <script src="admin-artefact.js?v=33" defer></script>
-<script src="admin-button.js?v=37" type="module"></script>
+<script src="admin-button.js?v=38" type="module"></script>
 </body>
 </html>
 
