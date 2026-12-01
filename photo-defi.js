@@ -1214,6 +1214,8 @@
     var indexDefi = 0;
     var tempsRestant = DUREE_MISSION_SEC;
     var timerInterval = null;
+    var conseilInterval = null;
+    var captureEnCours = false;
     var changementUtilise = false; // Usage unique du changement de cible
 
     var videoStream = null;
@@ -1287,7 +1289,7 @@
       + '    <h3 class="photo-defi-title" id="defiTitle">Chargement…</h3>'
       + '  </div>'
 
-      + '  <div class="photo-viewfinder" id="photoViewfinder" style="position:relative;width:100%;aspect-ratio:4/3;max-height:380px;min-height:220px;border-radius:18px;overflow:hidden;border:2px solid rgba(245,176,39,.55);background:#020810;box-sizing:border-box;">'
+      + '  <div class="photo-viewfinder" id="photoViewfinder" style="position:relative;width:100%;aspect-ratio:16/9;max-height:380px;min-height:180px;border-radius:18px;overflow:hidden;border:2px solid rgba(245,176,39,.55);background:#020810;box-sizing:border-box;">'
       + '    <video id="photoVideo" class="photo-video" playsinline webkit-playsinline x5-playsinline autoplay muted disablePictureInPicture disableremoteplayback style="position:absolute;top:0;left:0;right:0;bottom:0;inset:0;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;display:block!important;pointer-events:none;"></video>'
       + '    <canvas id="photoCanvas" class="photo-canvas" hidden></canvas>'
       + '    <div class="photo-cam-off-overlay" id="photoCamOffOverlay" hidden>'
@@ -1372,7 +1374,8 @@
           video: {
             facingMode: { ideal: 'environment' },
             width: { ideal: 1280 },
-            height: { ideal: 720 }
+            height: { ideal: 720 },
+            aspectRatio: { ideal: 16 / 9 }
           },
           audio: false
         };
@@ -1541,7 +1544,8 @@
               video: {
                 deviceId: { exact: cameraDeviceIdMacro },
                 width: { ideal: 1280 },
-                height: { ideal: 720 }
+                height: { ideal: 720 },
+                aspectRatio: { ideal: 16 / 9 }
               },
               audio: false
             });
@@ -1580,7 +1584,8 @@
                 video: {
                   deviceId: { exact: cameraDeviceIdDefaut },
                   width: { ideal: 1280 },
-                  height: { ideal: 720 }
+                  height: { ideal: 720 },
+                  aspectRatio: { ideal: 16 / 9 }
                 },
                 audio: false
               });
@@ -1651,6 +1656,47 @@
       });
     }
 
+    /* Découpe la source au format fixe du viseur (16:9), puis applique le zoom
+       au centre. La vidéo peut fournir du 4:3 sur l'objectif macro : recadrer
+       ici garantit que l'analyse voit exactement la zone affichée à l'écran. */
+    function dessinerCadre16x9(source, contexte, largeur, hauteur, facteurZoom) {
+      var sw = source.videoWidth || largeur;
+      var sh = source.videoHeight || hauteur;
+      var ratioCadre = 16 / 9;
+      var cropW = (sw / sh > ratioCadre) ? sh * ratioCadre : sw;
+      var cropH = cropW / ratioCadre;
+      facteurZoom = Math.max(1, facteurZoom || 1);
+      var cw = cropW / facteurZoom;
+      var ch = cropH / facteurZoom;
+      var sx = ((sw - cropW) / 2) + (cropW - cw) / 2;
+      var sy = ((sh - cropH) / 2) + (cropH - ch) / 2;
+      contexte.drawImage(source, sx, sy, cw, ch, 0, 0, largeur, hauteur);
+    }
+
+    var conseilCanvas = document.createElement('canvas');
+    conseilCanvas.width = 640;
+    conseilCanvas.height = 360;
+    var conseilCtx = conseilCanvas.getContext('2d');
+
+    function actualiserConseilCadrage() {
+      if (captureEnCours || !videoEl || !videoStream || !videoEl.videoWidth || !conseilCtx) return;
+      var defi = serieDefis[indexDefi];
+      if (!defi) return;
+      try {
+        var zoomPourAnalyse = (macroActive && !estMacroOptique) ? 2.2 : (zoomNiveau > 1 ? zoomNiveau : 1);
+        dessinerCadre16x9(videoEl, conseilCtx, 640, 360, zoomPourAnalyse);
+        var image = conseilCtx.getImageData(0, 0, 640, 360);
+        var resultat = defi.analyser(image.data, 640, 360, conseilCanvas, { zoom: zoomNiveau, macro: macroActive });
+        feedbackEl.textContent = resultat.succes
+          ? '✅ Cadrage prêt : ' + resultat.message.replace(/^🟢\s*/, '') + ' Appuie sur Capturer.'
+          : 'À corriger — ' + resultat.message.replace(/^⚠️\s*/, '');
+        feedbackEl.className = 'photo-feedback ' + (resultat.succes ? 'is-success' : 'is-info');
+      } catch (err) {
+        feedbackEl.textContent = 'Vise la cible actuelle dans le collimateur, puis stabilise l’appareil.';
+        feedbackEl.className = 'photo-feedback is-info';
+      }
+    }
+
     /* ---------------- DÉCLENCHEMENT & ANALYSE DE L'ÉCHANTILLON ---------------- */
     btnTrigger.addEventListener('click', async function () {
       if (!videoEl || videoEl.videoWidth === 0 || !videoStream) {
@@ -1661,6 +1707,7 @@
       }
 
       btnTrigger.disabled = true;
+      captureEnCours = true;
       playBeep('shutter');
 
       flashFxEl.classList.add('is-active');
@@ -1669,24 +1716,15 @@
       feedbackEl.innerHTML = '⚡ <b>Analyse optique en cours…</b>';
       feedbackEl.className = 'photo-feedback is-analyzing';
 
-      var w = videoEl.videoWidth;
-      var h = videoEl.videoHeight;
+      /* L'échantillon est toujours un 16:9 tiré du même crop centré que le
+         viseur, même si le capteur macro fournit nativement du 4:3. */
+      var w = 1280;
+      var h = 720;
       canvasEl.width = w;
       canvasEl.height = h;
       var ctx = canvasEl.getContext('2d');
-
-      // Si le mode gros plan ou le zoom numérique est actif, on extrait
-      // la région centrale cadrée dans le collimateur au lieu de tout le cadre magasin
       var facteurZoom = (macroActive && !estMacroOptique) ? 2.2 : (zoomNiveau > 1 ? zoomNiveau : 1);
-      if (facteurZoom > 1) {
-        var cropW = w / facteurZoom;
-        var cropH = h / facteurZoom;
-        var cropX = (w - cropW) / 2;
-        var cropY = (h - cropH) / 2;
-        ctx.drawImage(videoEl, cropX, cropY, cropW, cropH, 0, 0, w, h);
-      } else {
-        ctx.drawImage(videoEl, 0, 0, w, h);
-      }
+      dessinerCadre16x9(videoEl, ctx, w, h, facteurZoom);
 
       var imgData = ctx.getImageData(0, 0, w, h);
       var currentDefi = serieDefis[indexDefi];
@@ -1703,6 +1741,7 @@
         if (indexDefi >= serieDefis.length) {
           // VICTOIRE DES 5 CIBLES DU PALIER 3 !
           clearInterval(timerInterval);
+          clearInterval(conseilInterval);
           arreterCamera();
           setTimeout(function () {
             onVictoire({ duree: DUREE_MISSION_SEC - tempsRestant, nbCibles: NB_CIBLES_PAR_PARTIE });
@@ -1712,6 +1751,7 @@
             majDefiAffiche();
             feedbackEl.innerHTML = '🎯 <b>Échantillon validé !</b> Prochaine cible (' + (indexDefi + 1) + '/5) affichée ci-dessus.';
             feedbackEl.className = 'photo-feedback is-info';
+            captureEnCours = false;
             btnTrigger.disabled = false;
           }, 1400);
         }
@@ -1719,6 +1759,7 @@
         playBeep('warn');
         feedbackEl.innerHTML = res.message;
         feedbackEl.className = 'photo-feedback is-warning';
+        captureEnCours = false;
         btnTrigger.disabled = false;
       }
     });
@@ -1750,6 +1791,7 @@
       } else {
         // Clic sur "Abandon" une fois transformé : sanction immédiate !
         clearInterval(timerInterval);
+        clearInterval(conseilInterval);
         arreterCamera();
         onAbandon();
       }
@@ -1772,6 +1814,7 @@
 
       if (tempsRestant <= 0) {
         clearInterval(timerInterval);
+        clearInterval(conseilInterval);
         arreterCamera();
         feedbackEl.innerHTML = '⏱️ <b>TEMPS ÉCOULÉ !</b> Réserve d’oxygène épuisée dans les rayons. Remontée immédiate en surface.';
         feedbackEl.className = 'photo-feedback is-danger';
@@ -1786,11 +1829,13 @@
 
     majDefiAffiche();
     demarrerCamera();
+    conseilInterval = setInterval(actualiserConseilCadrage, 1100);
     sauvegarderEtatEquipe(equipeCode, serieDefis, indexDefi, changementUtilise);
 
     return {
       arreter: function () {
         clearInterval(timerInterval);
+        clearInterval(conseilInterval);
         arreterCamera();
       }
     };
