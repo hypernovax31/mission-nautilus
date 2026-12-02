@@ -160,7 +160,7 @@
 <script src="reserve-o2.js?v=9"></script>
 <script src="equipage-actif.js?v=12"></script>
 <script>window.EquipageActif.init();</script>
-<script src="palier4-bataille.js?v=3"></script>
+<script src="palier4-bataille.js?v=4"></script>
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
 
@@ -468,13 +468,21 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
         if (jusqua > Date.now()) { lance = false; afficherBlocage(jusqua, null, 'anonyme'); return; }
       }
     }
+    var isTest = enModeTest() || apercuAdminAutorise() || !!(ident && ident.isTest);
+    if (!isTest && (!ident || !ident.teamCode)) {
+      lance = false;
+      partieEnCours = false;
+      afficherVueBriefing();
+      statut('⚠️ <b>Équipage non identifié :</b> reconnecte-toi avec ton Code Matelot et vérifie la connexion réseau. Le radar n’a pas chargé de partie et n’enregistrera rien tant que ton équipage n’est pas confirmé.', 'warning');
+      journal('⚠️ Partie du Palier 4 non lancée : aucun équipage confirmé (aucune progression chargée ou modifiée).', 'warning');
+      return;
+    }
     afficherVueEpreuve();
     t0Partie = Date.now();
     partieEnCours = true;
     statut('🧭 <b>Traque des Abysses en cours :</b> touchez et neutralisez les 4 léviathans. 3 tirs dans l’eau = remontée en surface du matelot.', 'info');
 
-    var isTest = enModeTest() || apercuAdminAutorise() || !!(ident && ident.isTest);
-    var equipageCode = isTest ? 'TEST' : ((ident && ident.teamCode) || localStorage.getItem('nautilusCurrentTeam') || 'NEMO');
+    var equipageCode = isTest ? 'TEST' : ident.teamCode;
     var matelotNom = isTest ? 'Matelot Concepteur' : ((ident && !ident.isTest) ? ident.name : 'Matelot');
 
     moteurBataille = window.NautilusBataille.init($('epreuveHost'), {

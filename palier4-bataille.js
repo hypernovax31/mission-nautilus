@@ -213,7 +213,14 @@
       || (typeof location !== 'undefined' && /[?&]apercu=(?:admin|jeu)\b/i.test(location.search))
       || (typeof location !== 'undefined' && /[?&]m=ZZZZ-0000\b/i.test(location.search)));
 
-    var equipeCode = isTest ? 'TEST' : String(opts.equipe || 'NEMO').toUpperCase();
+    var equipeCode = isTest ? 'TEST' : String(opts.equipe || '').trim().toUpperCase();
+    /* Ne jamais rattacher une partie à NEMO par défaut : un appelant sans
+       identité d'équipage pourrait alors charger/enregistrer le radar d'un
+       autre équipage sous un code arbitraire. */
+    if (!isTest && !equipeCode) {
+      host.innerHTML = '<div class="bt-log-status is-warning">⚠️ Équipage non identifié. Reconnectez-vous avec votre Code Matelot avant de lancer le radar : aucune progression n’a été chargée ni enregistrée.</div>';
+      return null;
+    }
     var matelotNom = isTest ? 'Matelot Concepteur' : (opts.matelot || 'Matelot');
     var onVictoire = opts.onVictoire || function () {};
     var onEchec = opts.onEchec || function () {};
