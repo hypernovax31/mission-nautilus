@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const engine = fs.readFileSync('palier4-bataille.js', 'utf8');
 const page = fs.readFileSync('1941512821.html', 'utf8');
@@ -20,10 +21,41 @@ assert.match(page, /var equipageCode = isTest \? 'TEST' : ident\.teamCode;/,
   'aucun repli vers nautilusCurrentTeam ou NEMO');
 assert.doesNotMatch(page, /localStorage\.getItem\('nautilusCurrentTeam'\)\s*\|\|\s*'NEMO'/,
   'pas de repli d’équipe périmé');
-assert.match(page, /palier4-bataille\.js\?v=4/);
-assert.match(sw, /nautilus-v475/);
-assert.match(sw, /palier4-bataille\.js\?v=4/);
+assert.match(page, /palier4-bataille\.js\?v=5/);
+assert.match(sw, /nautilus-v476/);
+assert.match(sw, /palier4-bataille\.js\?v=5/);
 console.log('✓ Pas de repli silencieux NEMO ; aucune partie ne démarre sans équipe confirmée.');
 console.log('✓ Progression locale et Firestore confinés au code équipe confirmé.');
-console.log('✓ Versions palier4-bataille.js?v=4, nautilus-v475.');
+const local = new Map([['nautilusP4Partie:NEMO', JSON.stringify({ tirs: ['A1'] })]]);
+const team = { batailleNavale: { tirs: ['A1', 'B2'] } };
+const writes = [];
+const api = { getApps: () => [{}], getApp: () => ({}), initializeApp: () => ({}) };
+const firestore = {
+  getFirestore: () => ({}),
+  doc: (_db, ...parts) => ({ path: parts.join('/') }),
+  getDoc: async ref => ({ exists: () => ref.path === 'teams/NEMO', data: () => structuredClone(team) }),
+  updateDoc: async (ref, patch) => { writes.push({ ref, patch }); Object.assign(team, patch); }
+};
+const sandbox = {
+  window: { NautilusBlocages: { db: async () => ({ db: {}, fs: firestore }) } },
+  localStorage: {
+    getItem: k => local.get(k) ?? null,
+    setItem: (k, v) => local.set(k, String(v)),
+    removeItem: k => local.delete(k)
+  },
+  console, Date, Math, setTimeout, clearTimeout, setInterval, clearInterval
+};
+vm.createContext(sandbox);
+vm.runInContext(engine, sandbox);
+await sandbox.window.NautilusBataille.preparerProgressionEquipe('NEMO');
+assert.equal(local.has('nautilusP4Partie:NEMO'), false, 'progression locale NEMO historique supprimée une fois');
+assert.deepEqual(Array.from(team.batailleNavale.tirs), [], 'tirs Firestore NEMO historiques vidés');
+assert.equal(team.batailleNavaleInitialisationV476, true, 'marqueur distant empêche une seconde purge');
+assert.equal(writes.length, 1, 'un seul nettoyage distant');
+await sandbox.window.NautilusBataille.preparerProgressionEquipe('NEMO');
+assert.equal(writes.length, 1, 'les appels suivants ne réinitialisent plus la progression');
+await sandbox.window.NautilusBataille.preparerProgressionEquipe('ARONNAX');
+assert.equal(writes.length, 1, 'les autres équipages ne sont jamais purgés');
+console.log('✓ Migration NEMO : purge locale + Firestore unique, marquée, sans toucher aux autres équipages.');
+console.log('✓ Versions palier4-bataille.js?v=5, nautilus-v476.');
 console.log('\n=== TOUS LES TESTS PASSENT ===');

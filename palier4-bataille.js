@@ -201,6 +201,38 @@
     } catch (e) {}
   }
 
+  /* NEMO : purge unique de la progression préexistante (signalée comme
+     commencée avant le premier tir de l'équipage). La marque distante vit
+     dans teams/NEMO.batailleNavale afin qu'un autre appareil ne réinitialise
+     jamais les parties suivantes. Les autres équipes ne sont pas touchées. */
+  async function preparerProgressionEquipe(equipeCode) {
+    var code = String(equipeCode || '').trim().toUpperCase();
+    if (code !== 'NEMO') return true;
+    var CLE_MIGRATION_LOCALE = 'nautilusP4NemoPurgeV476';
+    try {
+      if (localStorage.getItem(CLE_MIGRATION_LOCALE) !== 'ok') {
+        localStorage.removeItem('nautilusP4Partie:NEMO');
+        localStorage.setItem(CLE_MIGRATION_LOCALE, 'ok');
+      }
+    } catch (e) {}
+
+    if (!window.NautilusBlocages || !window.NautilusBlocages.db) {
+      throw new Error('Connexion nécessaire pour nettoyer la progression NEMO du Palier 4.');
+    }
+    var x = await window.NautilusBlocages.db();
+    var ref = x.fs.doc(x.db, 'teams', 'NEMO');
+    var snap = await x.fs.getDoc(ref);
+    if (!snap.exists()) throw new Error('Document de l’équipage NEMO introuvable.');
+    var data = snap.data() || {};
+    if (data.batailleNavaleInitialisationV476 === true) return true;
+    await x.fs.updateDoc(ref, {
+      batailleNavale: { tirs: [] },
+      batailleNavaleInitialisationV476: true,
+      batailleNavaleNettoyeeLe: new Date().toISOString()
+    });
+    return true;
+  }
+
   /* Moteur interactif */
   function init(host, options) {
     if (!host) return null;
@@ -608,6 +640,7 @@
   // Export pour les tirages et le panneau admin
   window.NautilusBataille = {
     init: init,
+    preparerProgressionEquipe: preparerProgressionEquipe,
     reinitialiser: reinitialiser,
     getFlottePourEquipe: getFlottePourEquipe,
     DEFS_FLOTTE: DEFS_FLOTTE

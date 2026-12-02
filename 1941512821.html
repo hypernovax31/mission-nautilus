@@ -160,7 +160,7 @@
 <script src="reserve-o2.js?v=9"></script>
 <script src="equipage-actif.js?v=12"></script>
 <script>window.EquipageActif.init();</script>
-<script src="palier4-bataille.js?v=4"></script>
+<script src="palier4-bataille.js?v=5"></script>
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
 
@@ -485,6 +485,18 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
     var equipageCode = isTest ? 'TEST' : ident.teamCode;
     var matelotNom = isTest ? 'Matelot Concepteur' : ((ident && !ident.isTest) ? ident.name : 'Matelot');
 
+    if (!isTest && window.NautilusBataille.preparerProgressionEquipe) {
+      try {
+        await window.NautilusBataille.preparerProgressionEquipe(equipageCode);
+      } catch (err) {
+        lance = false;
+        partieEnCours = false;
+        afficherVueBriefing();
+        statut('⚠️ <b>Vérification de la progression impossible :</b> reconnecte-toi puis relance le Palier 4. Aucun tir n’a été chargé ni enregistré.', 'warning');
+        journal('⚠️ Progression Palier 4 non modifiée : la vérification de la migration de l’équipage a échoué.', 'warning');
+        return;
+      }
+    }
     moteurBataille = window.NautilusBataille.init($('epreuveHost'), {
       equipe: equipageCode,
       matelot: matelotNom,
