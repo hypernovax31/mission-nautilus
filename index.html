@@ -6024,6 +6024,9 @@ function qrDataUri(text, opts){
 
       currentTeam = unlock.team;
       currentMatelot = matelot;
+      /* La donnée fraîche de Firestore remplace le reçu local, y compris
+         si un administrateur a levé le blocage entre-temps. */
+      effacerBlocageInstantaneConfirme(code, currentTeam.teamCode);
       try{ localStorage.setItem('nautilusMatelotCode', code); }catch(e){}
       try{ localStorage.setItem('nautilusCurrentTeam', idx.teamCode); }catch(e){}
       try{ localStorage.setItem('nautilusMatelotName', matelot.name || ''); }catch(e){}
@@ -6131,13 +6134,48 @@ function qrDataUri(text, opts){
     if(!code) return;
     memoireSessionEcrire(code, currentMatelot, currentTeam);
   }
+  /* Reçu personnel écrit par le palier après confirmation du blocage dans
+     Firestore. Il devance le cache de session (souvent plus ancien), pour que
+     « REMONTÉE FORCÉE » apparaisse dès le premier rendu de l'accueil. */
+  const CLE_BLOCAGE_INSTANTANE = 'nautilusBlocagePersonnelInstantane';
+  function appliquerBlocageInstantane(team, matelot, code){
+    try{
+      const cache = JSON.parse(localStorage.getItem(CLE_BLOCAGE_INSTANTANE) || 'null');
+      if(!cache || cache.code !== String(code || '').trim().toUpperCase()
+         || cache.equipe !== team?.teamCode || cache.memberKey !== matelotKeyOf(matelot)) return team;
+      if(!cache.lockedUntil || new Date(cache.lockedUntil).getTime() <= Date.now()){
+        localStorage.removeItem(CLE_BLOCAGE_INSTANTANE);
+        return team;
+      }
+      return { ...team, matelotLocks: {
+        ...(team.matelotLocks || {}),
+        [cache.memberKey]: {
+          name: cache.name || matelot?.name || '',
+          lockedUntil: cache.lockedUntil,
+          lastLockHours: cache.lastLockHours,
+          failCount: cache.failCount,
+          reason: cache.reason,
+          blockedAt: cache.blockedAt
+        }
+      }};
+    }catch(e){ return team; }
+  }
+  function effacerBlocageInstantaneConfirme(code, equipe){
+    try{
+      const cache = JSON.parse(localStorage.getItem(CLE_BLOCAGE_INSTANTANE) || 'null');
+      if(cache && cache.code === String(code || '').trim().toUpperCase() && cache.equipe === equipe){
+        localStorage.removeItem(CLE_BLOCAGE_INSTANTANE);
+      }
+    }catch(e){}
+  }
+
   /* Restaure immédiatement la session mémorisée : le cockpit s'affiche sans
      attendre le réseau. Renvoie true si une session a été restaurée. */
   function restaurerSessionLocale(code){
     const memoire = memoireSessionLire(code);
     if(!memoire) return false;
     currentMatelot = memoire.matelot;
-    currentTeam = memoire.team;
+    currentTeam = appliquerBlocageInstantane(memoire.team, currentMatelot, code);
     try{ localStorage.setItem('nautilusMatelotCode', memoire.code); }catch(e){}
     try{ localStorage.setItem('nautilusCurrentTeam', memoire.team.teamCode); }catch(e){}
     try{ localStorage.setItem('nautilusMatelotName', memoire.matelot.name || ''); }catch(e){}

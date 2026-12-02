@@ -258,6 +258,17 @@
     patch.failCount = Number(data.failCount || 0) + 1;
     patch.lastEvent = 'matelot_blocked';
     await x.fs.updateDoc(ref, patch);
+    /* Cache local de lecture rapide pour l'accueil : après la redirection,
+       la session mémorisée peut précéder la relecture Firestore. Ce reçu
+       personnel est appliqué immédiatement, puis remplacé par la vérité
+       réseau dès que resumeWithMatelotCode aboutit. */
+    try {
+      localStorage.setItem('nautilusBlocagePersonnelInstantane', JSON.stringify({
+        code: ident.code, equipe: ident.teamCode, memberKey: ident.memberKey,
+        name: ident.name, lockedUntil: until, lastLockHours: hours,
+        failCount: nextFail, reason: reason || '', blockedAt: new Date().toISOString()
+      }));
+    } catch (e) {}
     return { failCount: nextFail, hours: hours, lockedUntil: until };
   }
 
