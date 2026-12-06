@@ -619,8 +619,8 @@
   async function demanderIndiceMot() {
     var mot = _motIndiceSelectionne;
     if (!mot || _indiceEnCours || _indicesMotsEquipe[cleIndiceMot(mot)]) return;
-    if (!window.confirm('Demander cet indice pour le mot ' + mot.num + ' ?\\n\\n'
-      + 'L’indice sera partagé avec tout l’équipage et restera acquis.\\n'
+    if (!window.confirm('Demander cet indice pour le mot ' + mot.num + ' ?\n\n'
+      + 'L’indice sera partagé avec tout l’équipage et restera acquis.\n'
       + 'En échange, tu remontes en surface pendant 1 heure ; un coéquipier peut reprendre la grille.')) return;
     _indiceEnCours = true;
     afficherEncartIndice(mot);

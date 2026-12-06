@@ -17,6 +17,8 @@ assert.match(page, /function texteIndiceMot\(mot\)[\s\S]*?mot\.secteur[\s\S]*?mo
   'indice utile sans révéler la solution : secteur et longueur');
 assert.match(page, /Demander cet indice pour le mot[\s\S]*?remontes en surface pendant 1 heure/,
   'confirmation explicite du coût avant transmission');
+assert.ok(page.includes("?\\n\\n'") && !page.includes('\\\\n'),
+  'les retours à la ligne sont des échappements simples, pas du texte « \\n » littéral');
 assert.match(page, /patch\['motsCroises\.indices\.' \+ cle\] = true/,
   'l’indice est partagé atomiquement dans le document de l’équipage');
 assert.match(page, /patch\['matelotLocks\.' \+ ident\.memberKey\][\s\S]*?reason: 'indice_demande'/,
@@ -35,7 +37,7 @@ assert.match(css, /\.mc-indice-rack/);
 assert.match(css, /\.mc-indice-toast/);
 assert.match(page, /mots-croises\.js\?v=11/);
 assert.match(page, /css\/palier2\.css\?v=28/);
-assert.match(sw, /nautilus-v479/);
+assert.match(sw, /nautilus-v480/);
 assert.match(sw, /mots-croises\.js\?v=11/);
 assert.match(sw, /css\/palier2\.css\?v=28/);
 console.log('✓ Sélection → indice contextuel secteur + longueur, sans dévoiler la réponse.');
