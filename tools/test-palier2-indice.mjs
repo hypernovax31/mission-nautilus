@@ -13,8 +13,8 @@ assert.match(page, /onSelection:\s*function\s*\(m, resolu\)[\s\S]*?afficherEncar
   'sélection de la définition reliée à l’encart');
 assert.match(engine, /opts\.onSelection\(mot,\s*!!motsJustes\[mot\.dir \+ mot\.num\]\)/,
   'le moteur renvoie le mot sélectionné et son état trouvé');
-assert.match(page, /function texteIndiceMot\(mot\)[\s\S]*?mot\.secteur[\s\S]*?mot\.reponse[^\n]*\.length/,
-  'indice utile sans révéler la solution : secteur et longueur');
+assert.match(page, /function texteIndiceMot\(mot\)[\s\S]*?mot\.indice/,
+  'indice concret séparé de la définition principale');
 assert.match(page, /Demander cet indice pour le mot[\s\S]*?remontes en surface pendant 1 heure/,
   'confirmation explicite du coût avant transmission');
 assert.ok(page.includes("?\\n\\n'") && !page.includes('\\\\n'),
@@ -37,10 +37,10 @@ assert.match(css, /\.mc-indice-rack/);
 assert.match(css, /\.mc-indice-toast/);
 assert.match(page, /mots-croises\.js\?v=11/);
 assert.match(page, /css\/palier2\.css\?v=28/);
-assert.match(sw, /nautilus-v481/);
+assert.match(sw, /nautilus-v482/);
 assert.match(sw, /mots-croises\.js\?v=11/);
 assert.match(sw, /css\/palier2\.css\?v=28/);
-console.log('✓ Sélection → indice contextuel secteur + longueur, sans dévoiler la réponse.');
+console.log('✓ Sélection → indice contextuel issu du champ concret du mot, sans dévoiler la réponse.');
 console.log('✓ Indice équipe persisté, blocage personnel fixe d’1 h sans incrémenter les échecs.');
 console.log('✓ Test/aperçu gratuit ; les autres matelots retrouvent l’indice sur la reprise.');
 console.log('✓ Versions Palier 2 et service worker à jour.');

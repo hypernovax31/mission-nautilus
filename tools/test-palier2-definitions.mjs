@@ -7,19 +7,24 @@ const start = page.indexOf('  var MOTS = [');
 const end = page.indexOf('\n  ];', start);
 assert.ok(start >= 0 && end > start, 'table MOTS présente');
 const block = page.slice(start, end);
-const entries = [...block.matchAll(/reponse:\s*'([A-Z]+)'[^\n]*definition:\s*"([^"]+)"/g)];
-assert.equal(entries.length, 11, 'les 11 définitions de la grille sont présentes');
+const entries = [...block.matchAll(/reponse:\s*'([A-Z]+)'[^\n]*definition:\s*"([^"]+)"\s*,\s*indice:\s*"([^"]+)"/g)];
+assert.equal(entries.length, 11, 'les 11 couples définition/indice sont présents');
 const normaliser = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-for (const [, answer, clue] of entries) {
-  assert.ok(clue.length <= 150, `${answer}: définition concise (${clue.length} caractères)`);
-  assert.ok(!normaliser(clue).includes(answer), `${answer}: réponse absente de la définition`);
-  assert.ok(clue.length >= 45, `${answer}: définition assez contextualisée`);
+const termesMagasin = ['magasin', 'rayon', 'caisse', 'réserve', 'ticket', 'client', 'platine', 'fiche', 'commande', 'objectif', 'appareil', 'film', 'boîtier', 'ordinateur', 'carte'];
+for (const [, answer, definition, hint] of entries) {
+  assert.ok(definition.length <= 125, `${answer}: définition concise (${definition.length} caractères)`);
+  assert.ok(!normaliser(definition).includes(answer), `${answer}: réponse absente de la définition`);
+  assert.ok(!termesMagasin.some(t => definition.toLowerCase().includes(t)), `${answer}: définition non orientée magasin`);
+  assert.ok(hint.length >= 65, `${answer}: indice concret et explicatif`);
+  assert.ok(!normaliser(hint).includes(answer), `${answer}: réponse absente de l’indice`);
+  assert.ok(termesMagasin.some(t => hint.toLowerCase().includes(t)), `${answer}: indice ancré dans le contexte réel`);
 }
-for (const term of ['rayon', 'caisse', 'commande en ligne', 'platine vinyle', "fiche d'un ordinateur", 'réserve', 'appareil neuf', 'rayon livres', 'vêtement suspendu', 'objectif photo']) {
-  assert.ok(block.toLowerCase().includes(term.toLowerCase()), `ancrage magasin / situation : ${term}`);
-}
-assert.match(page, /définitions courtes, concrètes et ancrées/);
-assert.match(sw, /nautilus-v481/);
-console.log('✓ Les 11 définitions sont concises, concrètes, contextualisées magasin et ne donnent pas la réponse.');
-console.log('✓ Le briefing annonce le nouveau style des définitions.');
-console.log('✓ Cache SW nautilus-v481.');
+assert.match(page, /définitions principales sont imagées et peu orientées magasin/);
+assert.match(page, /function texteIndiceMot\(mot\)[\s\S]*?mot\.indice/);
+assert.doesNotMatch(page.match(/function texteIndiceMot\(mot\)[\s\S]*?\n  }/)?.[0] || '', /\.length/,
+  'le nombre de lettres ne fait plus partie de l’indice');
+assert.match(sw, /nautilus-v482/);
+console.log('✓ Les 11 définitions sont imagées, concises et non orientées magasin.');
+console.log('✓ Chaque mot a un indice séparé, concret et ancré dans le magasin, sans révéler la réponse.');
+console.log('✓ Aucun indice n’affiche le nombre de lettres.');
+console.log('✓ Cache SW nautilus-v482.');
