@@ -5953,8 +5953,10 @@ function qrDataUri(text, opts){
      base, donc il n'apparait ni dans l'equipage, ni dans le panneau admin,
      ni dans le compteur de matelots du sonar, et il ne fausse pas la
      repartition automatique des joueurs entre equipages.
-     Il est rattache a la premiere equipe existante, uniquement le temps de
-     la session : rien n'est enregistre. */
+     Il emprunte un teamCode technique uniquement pour les APIs des paliers,
+     mais sa progression est fictive et toujours au départ : le lancement
+     ignore la progression réelle de cette équipe et ne modifie pas le chrono
+     global de mission. */
   const TEST_MATELOT_CODE = 'ZZZZ-0000';
   const TEST_TEAM_NAME    = 'Équipage de test';
 
@@ -9513,14 +9515,20 @@ function qrDataUri(text, opts){
        admin depuis un AUTRE appareil gardait ici l'écran « REMONTÉE FORCÉE »
        (et le refus de lancement) jusqu'à un rechargement manuel. Hors ligne
        ou erreur : on garde l'état connu, le lancement suit son cours. */
-    try{
-      const frais = await getTeam(currentTeam.teamCode);
-      if(frais && frais.teamCode === currentTeam.teamCode){
-        const etaitBloque = isMatelotLocked(currentTeam, matelotKeyOf(currentMatelot));
-        currentTeam = frais;
-        if(etaitBloque && !isMatelotLocked(currentTeam, matelotKeyOf(currentMatelot))) renderGame();
-      }
-    }catch(_){}
+    /* Le compte TEST est volontairement greffé sur une équipe existante
+       uniquement pour les APIs qui exigent un teamCode. Ne jamais relire
+       cette équipe ici : son currentStep réel (ex. Palier 4) ne représente
+       pas la progression fictive du compte test (toujours au départ). */
+    if(!currentTeam.isTest && !currentMatelot?.isTest){
+      try{
+        const frais = await getTeam(currentTeam.teamCode);
+        if(frais && frais.teamCode === currentTeam.teamCode){
+          const etaitBloque = isMatelotLocked(currentTeam, matelotKeyOf(currentMatelot));
+          currentTeam = frais;
+          if(etaitBloque && !isMatelotLocked(currentTeam, matelotKeyOf(currentMatelot))) renderGame();
+        }
+      }catch(_){}
+    }
     if(currentTeam.status === 'blocked'){
       smartScroll(document.getElementById('gameCard'));
       return;
@@ -9563,7 +9571,9 @@ function qrDataUri(text, opts){
        tout premier appel compte, et le chrono est commun a tous les
        equipages. On n'attend pas le resultat (pas de `await`) pour ne
        pas retarder l'entree dans le mini-jeu. */
-    startMissionOfficial(false).catch(e => console.warn('depart mission:', e));
+    if(!currentTeam.isTest && !currentMatelot?.isTest){
+      startMissionOfficial(false).catch(e => console.warn('depart mission:', e));
+    }
 
     /* Palier 1 : écran rouge + 2 alarmes COMPLETES (Submarine_alarm.mp3
        joué deux fois jusqu'au bout, jamais coupé), puis navigation RÉELLE
