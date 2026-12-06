@@ -629,6 +629,10 @@
     var v1 = host.querySelector('#qzV1');
     var v2 = host.querySelector('#qzV2');
     var v3 = host.querySelector('#qzV3');
+    var errorBanner = document.createElement('div');
+    errorBanner.className = 'qz-error-banner';
+    errorBanner.hidden = true;
+    reponsesGrid.parentNode.insertBefore(errorBanner, reponsesGrid);
 
     function majVoyants() {
       if (v1) v1.classList.toggle('active', erreurs >= 1);
@@ -798,6 +802,8 @@
       });
 
       majVoyants();
+      window.NautilusErreurPalier.effacer(errorBanner, 'qz-error-banner');
+      errorBanner.hidden = true;
 
       // Démarrage de l'animation machine à écrire
       ecrireQuestion(questionPrete.q, function () {
@@ -834,6 +840,9 @@
         erreurs++;
         jouerSon('faux');
         majVoyants();
+        window.NautilusErreurPalier.afficher(errorBanner, '❌ Mauvaise réponse.',
+          (estTimeout ? 'Temps écoulé. ' : 'Cette option est incorrecte. ') + Math.max(0, MAX_ERREURS - erreurs) + ' erreur(s) restante(s).');
+        errorBanner.hidden = false;
 
         if (erreurs >= MAX_ERREURS) {
           // Éjection immédiate (3 erreurs)

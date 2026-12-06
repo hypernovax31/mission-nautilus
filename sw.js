@@ -1,6 +1,6 @@
 // Service worker minimal pour PWA Mission Nautilus
 // Pages : network-first ; code et styles : cache avec revalidation en fond.
-const CACHE_NAME = 'nautilus-v482';
+const CACHE_NAME = 'nautilus-v485';
 const PRECACHE = [
   './',
   './index.html',
@@ -26,7 +26,7 @@ const PRECACHE = [
   './css/classement.css?v=9',
   './css/hublots.css?v=15',
   './css/palier1.css?v=61',
-  './css/palier2.css?v=28',
+  './css/palier2.css?v=30',
   './css/palier3.css?v=12',
   './css/photo-defi.css?v=12',
   './css/palier4.css?v=4',
@@ -47,12 +47,13 @@ const PRECACHE = [
   './equipage-actif.js?v=12',
   './mots-croises.js?v=11',
   './puzzle-palier3.js?v=4',
-  './photo-defi.js?v=9',
+  './erreur-palier.js?v=2',
+  './photo-defi.js?v=10',
   './palier4-marqueurs.js?v=2',
-  './palier4-bataille.js?v=5',
-  './juste-prix.js?v=4',
-  './quiz-palier6.js?v=3',
-  './labyrinthe-circulaire.js?v=16',
+  './palier4-bataille.js?v=6',
+  './juste-prix.js?v=5',
+  './quiz-palier6.js?v=4',
+  './labyrinthe-circulaire.js?v=17',
   './produits.json',
   './assets/produits/fnac-audio-01.svg',
   './assets/produits/fnac-audio-02.svg',

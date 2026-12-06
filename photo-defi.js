@@ -1757,8 +1757,8 @@
         }
       } else {
         playBeep('warn');
-        feedbackEl.innerHTML = res.message;
-        feedbackEl.className = 'photo-feedback is-warning';
+        window.NautilusErreurPalier.afficher(feedbackEl, '⚠️ Capture refusée.',
+          String(res.message || 'La cible n’est pas encore validée.').replace(/^[⚠️\s]+/, ''));
         captureEnCours = false;
         btnTrigger.disabled = false;
       }

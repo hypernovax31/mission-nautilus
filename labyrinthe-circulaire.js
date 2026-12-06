@@ -887,6 +887,10 @@
         dernierImpactTemps = now;
         collisionsCount++;
         collisionsEl.textContent = collisionsCount;
+        if (statusEl && collisionsCount % 20 !== 0) {
+          window.NautilusErreurPalier.afficher(statusEl, '🔴 Impact contre une paroi.',
+            'Voyant ' + collisionsCount + ' — seuil de défaite : 101 impacts.');
+        }
         jouerSonChoc(Math.min(3, v / 45));
 
         // Règle du Palier 7 : tous les 20 contacts avec les parois, le labyrinthe tourne de 180°
@@ -1430,11 +1434,10 @@
       if (edgeAlarmEl) edgeAlarmEl.classList.remove('is-active');
 
       if (motif === 'collisions') {
-        statusEl.textContent = '🚨 Plus de 100 impacts contre les parois ! Le cœur s’est éteint.';
+        window.NautilusErreurPalier.afficher(statusEl, '🚨 Cœur éteint.', 'Plus de 100 impacts contre les parois.');
       } else {
-        statusEl.textContent = '🚨 Minuteur de 1 min écoulé ! Remontée en surface du matelot.';
+        window.NautilusErreurPalier.afficher(statusEl, '⏱️ Temps écoulé.', 'Remontée en surface du matelot.');
       }
-      statusEl.className = 'laby-status is-danger';
 
       setTimeout(function () {
         onDefaite(motif || 'temps_ecoule');

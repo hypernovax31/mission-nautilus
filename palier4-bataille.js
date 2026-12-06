@@ -549,8 +549,8 @@
         majVoyantsUI();
 
         if (logStatusEl) {
-          logStatusEl.innerHTML = '💧 <b>DANS L’EAU…</b> Aucun écho en <b>' + coord + '</b> (' + (MAX_ECHECS_MATELOT - echecsSessionCourante) + ' torpille(s) restante(s)).';
-          logStatusEl.className = 'bt-log-status is-miss';
+          window.NautilusErreurPalier.afficher(logStatusEl, '💧 Tir manqué.',
+            'Aucun navire détecté en ' + coord + '. ' + (MAX_ECHECS_MATELOT - echecsSessionCourante) + ' torpille(s) restante(s).');
         }
 
         if (echecsSessionCourante >= MAX_ECHECS_MATELOT) {

@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
-  <link rel="stylesheet" href="css/palier2.css?v=28">
+  <link rel="stylesheet" href="css/palier2.css?v=30">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
   <script>
@@ -193,6 +193,7 @@
     <div class="body">
       <div id="epreuveStatut" class="status-banner info">⏳ <b>Préparation de la grille…</b></div>
       <div id="mcHost" class="game-stage"></div>
+      <p class="mc-indice-prompt">💡 Des indices peuvent être débloqués plus bas.</p>
       <section class="nautilus-hints-rack mc-indice-rack" id="mcIndiceRack" aria-live="polite">
         <div class="nautilus-hints-head">
           <div class="nautilus-hints-title">🧭 INDICE DE L’ÉQUIPAGE</div>
@@ -244,6 +245,7 @@
      LA ZONE DE RECHERCHE ». -->
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
+<script src="erreur-palier.js?v=2"></script>
 <script>
 /* ================= ÉPREUVE DU PALIER 2 — « MOTS CROISÉS » =================
    11 mots liés aux produits, aux services et aux gestes du commerce.
@@ -467,11 +469,9 @@
     if (n >= max) {
       declencherBlocage();
     } else {
-    /* Code d'erreur repris du PALIER 1 (« ❌ Mauvaise réponse.
-       X chance(s) restante(s). ») : même formule courte, sans jamais
-       révéler quelles lettres sont fausses. */
-    statut('❌ <b>Mauvaise réponse (' + n + '/' + max + '). ' + (max - n) + ' chance(s) restante(s).</b> Toutes les cases passent au rouge puis le mot se vide tout seul — retape-le en entier.', 'danger');
-    acte('mauvaise réponse (' + n + '/' + max + ')', 'warning');
+      window.NautilusErreurPalier.afficher($('epreuveStatut'), '❌ Mauvaise réponse.',
+        (max - n) + ' chance(s) restante(s). Toutes les cases passent au rouge puis le mot se vide tout seul : retape-le en entier.');
+      acte('mauvaise réponse (' + n + '/' + max + ')', 'warning');
     }
   }
 
@@ -881,7 +881,7 @@
       statut("🔁 <b>Reprise de la grille de l'équipage</b> — " + nRepri + " mot" + (nRepri > 1 ? 's' : '') + " déjà validé" + (nRepri > 1 ? 's' : '') + " par un coéquipier, il en reste " + (MOTS.length - nRepri) + ". <b>3 erreurs max</b>.");
       journal('🔁 Grille partagée : reprise avec ' + nRepri + ' mot(s) déjà trouvé(s) par l\'équipage.', 'info');
     } else {
-      statut("✍️ <b>" + MOTS.length + " mots à retrouver</b> — lis une définition, écris la réponse dans la grille. <b>3 erreurs max</b>.");
+      statut('');
     }
     if (_partageEquipe && partage && partage.ok && !(etatPartage && etatPartage.t0)) {
       /* Premier départ de l'équipage sur ce palier (ou départ jamais

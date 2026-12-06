@@ -36,10 +36,10 @@ assert.match(page, /nautilusBlocagePersonnelInstantane/,
 assert.match(css, /\.mc-indice-rack/);
 assert.match(css, /\.mc-indice-toast/);
 assert.match(page, /mots-croises\.js\?v=11/);
-assert.match(page, /css\/palier2\.css\?v=28/);
-assert.match(sw, /nautilus-v482/);
+assert.match(page, /css\/palier2\.css\?v=30/);
+assert.match(sw, /nautilus-v485/);
 assert.match(sw, /mots-croises\.js\?v=11/);
-assert.match(sw, /css\/palier2\.css\?v=28/);
+assert.match(sw, /css\/palier2\.css\?v=30/);
 console.log('✓ Sélection → indice contextuel issu du champ concret du mot, sans dévoiler la réponse.');
 console.log('✓ Indice équipe persisté, blocage personnel fixe d’1 h sans incrémenter les échecs.');
 console.log('✓ Test/aperçu gratuit ; les autres matelots retrouvent l’indice sur la reprise.');

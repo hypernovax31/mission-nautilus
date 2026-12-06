@@ -189,6 +189,10 @@ const windowMock = {
   clearInterval: (id) => clearInterval(id),
   NautilusSon: {
     jouer: () => {}
+  },
+  NautilusErreurPalier: {
+    afficher: (el, titre, detail) => { el.className = 'status-banner warning'; el.textContent = titre + ' ' + detail; },
+    effacer: (el, classe) => { el.className = classe || ''; el.textContent = ''; }
   }
 };
 

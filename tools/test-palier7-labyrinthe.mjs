@@ -173,7 +173,7 @@ const sasScelleeMasqueTeamEtLog = sasPalier7Html.includes("function afficherVueS
 const jeuIntegreSurPlace = sasPalier7Html.includes('id="gateUnlocked"') &&
                           sasPalier7Html.includes('id="epreuveHost"') &&
                           sasPalier7Html.includes('window.NautilusLabyrinthe.init') &&
-                          sasPalier7Html.includes('labyrinthe-circulaire.js?v=16') &&
+                          sasPalier7Html.includes('labyrinthe-circulaire.js?v=17') &&
                           sasPalier7Html.includes('23819161225.html');
 const sasBloqueMiniJeu = sasPalier7Html.includes('!window.NautilusSas.estDeverrouille(7)');
 const redirectionSecours = jeuPalier7Html.includes('22718151124.html');
@@ -202,7 +202,7 @@ if (sansLigneCompteursZero && regle20ContactsBriefing && regle20ContactsCode && 
 
 // 10. Vérification du Service Worker
 const swContent = fs.readFileSync('sw.js', 'utf8');
-if (swContent.includes('./22718151124.html') && swContent.includes('./labyrinthe-circulaire.js?v=16') && swContent.includes('./css/palier7.css?v=14')) {
+if (swContent.includes('./22718151124.html') && swContent.includes('./labyrinthe-circulaire.js?v=17') && swContent.includes('./css/palier7.css?v=14')) {
   console.log(`✓ [Cache PWA] Tous les assets v16 et la page 22718151124.html du Palier 7 sont précachés dans sw.js.`);
 } else {
   console.error(`✗ [Cache PWA] Assets v15 ou page manquants dans sw.js.`);

@@ -421,8 +421,8 @@
       declencherPouce('loss');
 
       if (feedbackBox) {
-        feedbackBox.className = 'jp-feedback is-lost';
-        feedbackBox.innerHTML = '⏱️ <b>Temps écoulé (10s) !</b> Essai ' + essaiCourant + '/3 perdu.';
+        window.NautilusErreurPalier.afficher(feedbackBox, '⏱️ Temps écoulé.',
+          'Essai ' + essaiCourant + '/3 perdu.');
       }
 
       if (essaiCourant >= ESSAIS_PAR_PRODUIT) {
@@ -604,10 +604,11 @@
         declencherPouce('loss');
 
         if (feedbackBox) {
-          feedbackBox.className = 'jp-feedback ' + (estMoins ? 'is-less' : 'is-more');
-          feedbackBox.innerHTML = estMoins
-            ? '👇 <b>C’est moins !</b> Votre estimation (' + formaterEuros(val) + ') est trop haute.'
-            : '👆 <b>C’est plus !</b> Votre estimation (' + formaterEuros(val) + ') est trop basse.';
+          var direction = estMoins
+            ? '👇 C’est moins : ton estimation (' + formaterEuros(val) + ') est trop haute.'
+            : '👆 C’est plus : ton estimation (' + formaterEuros(val) + ') est trop basse.';
+          window.NautilusErreurPalier.afficher(feedbackBox, '❌ Mauvaise réponse.',
+            direction + ' ' + Math.max(0, ESSAIS_PAR_PRODUIT - essaiCourant) + ' essai(s) restant(s).');
         }
 
         if (essaiCourant >= ESSAIS_PAR_PRODUIT) {
