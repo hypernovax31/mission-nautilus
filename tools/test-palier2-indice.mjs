@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const page = fs.readFileSync('1721310619.html', 'utf8');
+const engine = fs.readFileSync('mots-croises.js', 'utf8');
+const css = fs.readFileSync('css/palier2.css', 'utf8');
+const sw = fs.readFileSync('sw.js', 'utf8');
+console.log('=== TEST : PALIER 2 — INDICE DU MOT SÉLECTIONNÉ ===\n');
+
+assert.match(page, /id="mcIndiceRack"[\s\S]*?id="mcIndiceBtn"[\s\S]*?Demander un indice \(1 h\)/,
+  'encart dédié et bouton de demande présents');
+assert.match(page, /onSelection:\s*function\s*\(m, resolu\)[\s\S]*?afficherEncartIndice\(m\)/,
+  'sélection de la définition reliée à l’encart');
+assert.match(engine, /opts\.onSelection\(mot,\s*!!motsJustes\[mot\.dir \+ mot\.num\]\)/,
+  'le moteur renvoie le mot sélectionné et son état trouvé');
+assert.match(page, /function texteIndiceMot\(mot\)[\s\S]*?mot\.secteur[\s\S]*?mot\.reponse[^\n]*\.length/,
+  'indice utile sans révéler la solution : secteur et longueur');
+assert.match(page, /Demander cet indice pour le mot[\s\S]*?remontes en surface pendant 1 heure/,
+  'confirmation explicite du coût avant transmission');
+assert.match(page, /patch\['motsCroises\.indices\.' \+ cle\] = true/,
+  'l’indice est partagé atomiquement dans le document de l’équipage');
+assert.match(page, /patch\['matelotLocks\.' \+ ident\.memberKey\][\s\S]*?reason: 'indice_demande'/,
+  'blocage personnel spécifique à l’indice');
+assert.match(page, /failCount: window\.NautilusBlocages\.echecsDuJour\(ancien\)/,
+  'demander un indice ne compte pas comme un échec');
+assert.match(page, /totalFailCount: Number\(\(ancien\.totalFailCount \|\| ancien\.failCount\) \|\| 0\)/,
+  'le cumul des échecs est préservé');
+assert.match(page, /texteIndiceMot\(mot\)[\s\S]*?showIndiceFlottant/,
+  'l’indice révélé reste visible au demandeur même si son écran de remontée s’affiche');
+assert.match(page, /mc\.indices && typeof mc\.indices === 'object'/,
+  'les indices équipage sont rechargés lors du relais');
+assert.match(page, /nautilusBlocagePersonnelInstantane/,
+  'l’accueil peut afficher immédiatement le blocage personnel après demande');
+assert.match(css, /\.mc-indice-rack/);
+assert.match(css, /\.mc-indice-toast/);
+assert.match(page, /mots-croises\.js\?v=11/);
+assert.match(page, /css\/palier2\.css\?v=28/);
+assert.match(sw, /nautilus-v479/);
+assert.match(sw, /mots-croises\.js\?v=11/);
+assert.match(sw, /css\/palier2\.css\?v=28/);
+console.log('✓ Sélection → indice contextuel secteur + longueur, sans dévoiler la réponse.');
+console.log('✓ Indice équipe persisté, blocage personnel fixe d’1 h sans incrémenter les échecs.');
+console.log('✓ Test/aperçu gratuit ; les autres matelots retrouvent l’indice sur la reprise.');
+console.log('✓ Versions Palier 2 et service worker à jour.');
+console.log('\n=== TOUS LES TESTS PASSENT ===');

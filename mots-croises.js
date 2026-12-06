@@ -122,6 +122,7 @@
       curseur = (cellCible && cases.indexOf(cellCible) >= 0) ? cellCible
         : (cases.find(function (k) { return !saisie[k]; }) || cases[cases.length - 1]);
       peindre();
+      if (typeof opts.onSelection === 'function') opts.onSelection(mot, !!motsJustes[mot.dir + mot.num]);
       var input = hote.querySelector('[data-k="' + curseur + '"] .mc-input');
       if (input) input.focus({ preventScroll: true });
     }

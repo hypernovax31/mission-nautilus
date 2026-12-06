@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
-  <link rel="stylesheet" href="css/palier2.css?v=27">
+  <link rel="stylesheet" href="css/palier2.css?v=28">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
   <script>
@@ -193,6 +193,16 @@
     <div class="body">
       <div id="epreuveStatut" class="status-banner info">⏳ <b>Préparation de la grille…</b></div>
       <div id="mcHost" class="game-stage"></div>
+      <section class="nautilus-hints-rack mc-indice-rack" id="mcIndiceRack" aria-live="polite">
+        <div class="nautilus-hints-head">
+          <div class="nautilus-hints-title">🧭 INDICE DE L’ÉQUIPAGE</div>
+          <p class="nautilus-hints-note" id="mcIndiceNote">Sélectionne une définition dans la grille pour demander un indice. Il sera partagé avec l’équipage ; le demander entraîne une remontée personnelle d’une heure.</p>
+        </div>
+        <div class="mc-indice-contenu" id="mcIndiceContenu">Choisis d’abord un mot horizontal ou vertical.</div>
+        <div class="nautilus-hints-action">
+          <button type="button" class="nautilus-hint-btn" id="mcIndiceBtn" disabled>🆘 Demander un indice (1 h)</button>
+        </div>
+      </section>
       <div class="game-footer-actions">
         <a class="puzzle-home" href="index.html?ecoutille=0" id="btnSortieJeu" onclick="try{sessionStorage.setItem('nautilusEcoutille','1');}catch(_){}">🏠 Retour à l'accueil</a>
       </div>
@@ -228,7 +238,7 @@
 <script src="equipage-actif.js?v=12"></script>
 <script>window.EquipageActif.init();</script>
 <!-- Moteur de mots croisés (générique) + données : 11 mots « rétro-futuristes » -->
-<script src="mots-croises.js?v=10"></script>
+<script src="mots-croises.js?v=11"></script>
 <!-- Écran de VICTOIRE commun à TOUS les paliers (même page de victoire
      que le Palier 1) : badge, stats, panneau pliable « DIRECTION VERS
      LA ZONE DE RECHERCHE ». -->
@@ -285,6 +295,9 @@
   var t0Partie = null;
   var nbErreurs = 0;
   var _partieEnCours = false;   /* grille armée et non terminée : la quitter = ABANDON (règle commune aux paliers) */
+  var _motIndiceSelectionne = null;
+  var _indicesMotsEquipe = {};
+  var _indiceEnCours = false;
 
   var MOTS = [
     { num: 1, dir: 'h', row: 0, col: 2, reponse: 'STEELBOOK', secteur: 'rayon', definition: "Coffret plat à deux volets, trempé contre l'oubli, dont la surface polie renvoie au possesseur son propre visage avant de lui concéder l'accès à la fiction qu'il abrite." },
@@ -443,7 +456,9 @@
         jusqua: jusqua,
         hours: hours,
         equipe: equipe,
-        details: motif === 'sortie_jeu' ? 'Abandon de la plongée — grille quittée en cours de partie' : '3 erreurs au Palier 2'
+        details: motif === 'sortie_jeu' ? 'Abandon de la plongée — grille quittée en cours de partie'
+          : (motif === 'indice_demande' ? 'Indice demandé — il reste acquis à tout l’équipage'
+          : '3 erreurs au Palier 2')
       });
     }
   }
@@ -555,7 +570,7 @@
       /* Grille déjà complète (victoire non consignée ?) : on ne la reprend
          pas, l'équipage rejoue une grille neuve. */
       if (Object.keys(mj).length >= MOTS.length) return { ok: true, etat: null };
-      return { ok: true, etat: { motsJustes: mj, t0: (typeof mc.t0 === 'number') ? mc.t0 : null } };
+      return { ok: true, etat: { motsJustes: mj, indices: (mc.indices && typeof mc.indices === 'object') ? mc.indices : {}, t0: (typeof mc.t0 === 'number') ? mc.t0 : null } };
     } catch (e) {
       return { ok: false };
     }
@@ -574,6 +589,114 @@
     } catch (e) {
       journal("⚠️ Mots trouvés non partagés avec l'équipage (connexion ?) — ils restent sur cet appareil.", 'warning');
     }
+  }
+
+  function cleIndiceMot(mot) { return mot ? mot.dir + mot.num : ''; }
+  function texteIndiceMot(mot) {
+    var secteurs = { rayon: 'rayon principal', caisse: 'zone des caisses', stock: 'réserve / stock', sav: 'service après-vente' };
+    return '🔎 Ce mot se trouve au <b>' + esc(secteurs[mot.secteur] || 'rayon') + '</b> et compte <b>'
+      + String(String(mot.reponse || '').length) + ' lettres</b>.';
+  }
+  function afficherEncartIndice(mot) {
+    var note = $('mcIndiceNote'), contenu = $('mcIndiceContenu'), bouton = $('mcIndiceBtn');
+    if (!note || !contenu || !bouton) return;
+    _motIndiceSelectionne = mot || null;
+    if (!mot) {
+      note.textContent = 'Sélectionne une définition dans la grille pour demander un indice. Il sera partagé avec l’équipage ; le demander entraîne une remontée personnelle d’une heure.';
+      contenu.textContent = 'Choisis d’abord un mot horizontal ou vertical.';
+      bouton.disabled = true;
+      bouton.textContent = '🆘 Demander un indice (1 h)';
+      return;
+    }
+    var cle = cleIndiceMot(mot), deja = !!_indicesMotsEquipe[cle];
+    note.textContent = 'Mot ' + mot.num + (mot.dir === 'h' ? ' horizontal' : ' vertical') + ' sélectionné.'
+      + (deja ? ' Cet indice est déjà acquis par l’équipage.' : ' Il sera partagé ; le demander entraîne une remontée personnelle d’une heure.');
+    contenu.innerHTML = deja ? texteIndiceMot(mot) : '🔒 Indice encore sous scellé.';
+    bouton.disabled = deja || _indiceEnCours;
+    bouton.textContent = deja ? '✅ Indice acquis par l’équipage' : (_indiceEnCours ? '⏳ Transmission…' : '🆘 Demander un indice (1 h)');
+  }
+
+  async function demanderIndiceMot() {
+    var mot = _motIndiceSelectionne;
+    if (!mot || _indiceEnCours || _indicesMotsEquipe[cleIndiceMot(mot)]) return;
+    if (!window.confirm('Demander cet indice pour le mot ' + mot.num + ' ?\\n\\n'
+      + 'L’indice sera partagé avec tout l’équipage et restera acquis.\\n'
+      + 'En échange, tu remontes en surface pendant 1 heure ; un coéquipier peut reprendre la grille.')) return;
+    _indiceEnCours = true;
+    afficherEncartIndice(mot);
+    var cle = cleIndiceMot(mot), ident = _ident;
+    try {
+      if (apercuAdminAutorise() || enModeTest() || (ident && ident.isTest)) {
+        _indicesMotsEquipe[cle] = true;
+        afficherEncartIndice(mot);
+        statut('🧪 Indice de démonstration affiché — aucune pénalité enregistrée.', 'info');
+        return;
+      }
+      var now = Date.now(), until = new Date(now + BLOCAGE_MS).toISOString();
+      if (ident && ident.teamCode && _partageEquipe === ident.teamCode) {
+        var x = await window.NautilusBlocages.db();
+        var ref = x.fs.doc(x.db, 'teams', ident.teamCode);
+        var snap = await x.fs.getDoc(ref);
+        if (!snap.exists()) throw new Error('Équipage introuvable.');
+        var data = snap.data() || {}, team = data.matelotLocks || {}, ancien = team[ident.memberKey] || {};
+        if (new Date(ancien.lockedUntil || 0).getTime() > now) throw new Error('Ce matelot est déjà en remontée.');
+        var patch = {};
+        patch['motsCroises.indices.' + cle] = true;
+        patch['motsCroises.updatedAt'] = new Date().toISOString();
+        patch['matelotLocks.' + ident.memberKey] = {
+          name: ident.name,
+          failCount: window.NautilusBlocages.echecsDuJour(ancien),
+          totalFailCount: Number((ancien.totalFailCount || ancien.failCount) || 0),
+          lastFailDay: window.NautilusBlocages.cleJour(),
+          lastLockHours: 1,
+          lockedUntil: until,
+          reason: 'indice_demande',
+          blockedAt: new Date().toISOString()
+        };
+        patch.lastEvent = 'matelot_hint_lock';
+        await x.fs.updateDoc(ref, patch);
+        try {
+          localStorage.setItem('nautilusBlocagePersonnelInstantane', JSON.stringify({
+            code: ident.code, equipe: ident.teamCode, memberKey: ident.memberKey,
+            name: ident.name, lockedUntil: until, lastLockHours: 1,
+            failCount: patch['matelotLocks.' + ident.memberKey].failCount,
+            reason: 'indice_demande', blockedAt: new Date().toISOString()
+          }));
+        } catch (e) {}
+        _indicesMotsEquipe[cle] = true;
+        acte('demande un indice pour le mot ' + mot.num, 'warning', ident.name);
+        showIndiceFlottant(texteIndiceMot(mot));
+        _partieEnCours = false;
+        jouerSonDefaite();
+        afficherBlocage(until, ident.name, 1, ident.teamCode, 'indice_demande');
+        journal('🧭 Indice partagé pour le mot ' + mot.num + ' ; remontée personnelle d’une heure.', 'warning');
+      } else {
+        /* Joueur anonyme : même repli local que les autres pénalités. */
+        try { localStorage.setItem(CLE_BLOCAGE_ANONYME, until); } catch (e) {}
+        _indicesMotsEquipe[cle] = true;
+        showIndiceFlottant(texteIndiceMot(mot));
+        _partieEnCours = false;
+        afficherBlocage(until, null, 1, 'Nemo', 'indice_demande');
+      }
+    } catch (err) {
+      journal('⚠️ Indice non transmis : vérifie la connexion, aucune pénalité n’a été appliquée.', 'warning');
+      statut('⚠️ Impossible de transmettre l’indice pour le moment. Réessaie quand la connexion sera rétablie ; aucune pénalité n’a été appliquée.', 'warning');
+    } finally {
+      _indiceEnCours = false;
+      afficherEncartIndice(_motIndiceSelectionne);
+    }
+  }
+
+  var boutonIndiceMot = $('mcIndiceBtn');
+  if (boutonIndiceMot) boutonIndiceMot.addEventListener('click', demanderIndiceMot);
+
+  function showIndiceFlottant(html) {
+    var toast = document.createElement('div');
+    toast.className = 'mc-indice-toast';
+    toast.setAttribute('role', 'status');
+    toast.innerHTML = '<b>🆘 Indice débloqué</b><br>' + html;
+    document.body.appendChild(toast);
+    setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 10000);
   }
 
   /* Inscription Firestore : mêmes champs que le Palier 1 (progression
@@ -752,6 +875,8 @@
       }
     }
     var etatPartage = (partage && partage.ok) ? partage.etat : null;
+    _indicesMotsEquipe = (etatPartage && etatPartage.indices) ? etatPartage.indices : {};
+    afficherEncartIndice(null);
     afficherVueEpreuve();  /* la partie démarre : il ne reste QUE l'encart du mini-jeu (ni héros, ni journal, ni sas, ni briefing) */
     t0Partie = (etatPartage && etatPartage.t0) ? etatPartage.t0 : Date.now(); /* chrono CUMULÉ de l'équipage (ou de la partie neuve) */
     majVoyants(0);
@@ -775,6 +900,14 @@
       maxErreurs: 3,
       etatInitial: etatPartage ? { motsJustes: etatPartage.motsJustes } : null,
       onErreur: onErreur,
+      onSelection: function (m, resolu) {
+        if (resolu) {
+          _motIndiceSelectionne = null;
+          $('mcIndiceNote').textContent = 'Ce mot est déjà validé par l’équipage : aucun indice supplémentaire n’est nécessaire.';
+          $('mcIndiceContenu').textContent = '✅ Mot déjà trouvé.';
+          $('mcIndiceBtn').disabled = true;
+        } else afficherEncartIndice(m);
+      },
       onMotValide: function (m) { acte('valide une réponse', 'success'); },
       /* Chaque mot trouvé est consigné pour l'équipage (par chemin de
          champ : jamais d'écrasement entre deux matelots simultanés). */

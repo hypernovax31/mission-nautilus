@@ -15,7 +15,7 @@ assert.match(launch, /effectiveCurrentStep\(currentTeam\)/,
   'le routage utilise la progression fictive du profil test');
 assert.match(html, /currentStep:'start',[\s\S]*?completedSteps:\[\],[\s\S]*?isTest:true/,
   'le profil test reste fictivement au départ');
-assert.match(sw, /nautilus-v478/);
+assert.match(sw, /nautilus-v479/);
 console.log('✓ Le test reste au Palier 1 et ne lit pas la progression réelle de son équipe hôte.');
 console.log('✓ Le test ne déclenche pas le démarrage du chrono global.');
-console.log('✓ Cache SW nautilus-v478.');
+console.log('✓ Cache SW nautilus-v479.');
