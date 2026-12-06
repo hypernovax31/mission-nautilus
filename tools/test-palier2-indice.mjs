@@ -35,11 +35,16 @@ assert.match(page, /nautilusBlocagePersonnelInstantane/,
   'l’accueil peut afficher immédiatement le blocage personnel après demande');
 assert.match(css, /\.mc-indice-rack/);
 assert.match(css, /\.mc-indice-toast/);
+assert.match(page, /💡 Des indices peuvent être débloqués en bas de page 👇/,
+  'aide discrète placée juste après la grille');
+assert.doesNotMatch(page, /id="epreuveStatut"/, 'aucun encart de texte au-dessus de la grille');
+assert.match(page, /function onErreur\(n, max\)[\s\S]*?majVoyants\(n\)[\s\S]*?Le retour d'erreur du Palier 2 est uniquement visuel/,
+  'les erreurs n’affichent que les voyants rouges, sans message textuel');
 assert.match(page, /mots-croises\.js\?v=11/);
-assert.match(page, /css\/palier2\.css\?v=30/);
-assert.match(sw, /nautilus-v485/);
+assert.match(page, /css\/palier2\.css\?v=31/);
+assert.match(sw, /nautilus-v486/);
 assert.match(sw, /mots-croises\.js\?v=11/);
-assert.match(sw, /css\/palier2\.css\?v=30/);
+assert.match(sw, /css\/palier2\.css\?v=31/);
 console.log('✓ Sélection → indice contextuel issu du champ concret du mot, sans dévoiler la réponse.');
 console.log('✓ Indice équipe persisté, blocage personnel fixe d’1 h sans incrémenter les échecs.');
 console.log('✓ Test/aperçu gratuit ; les autres matelots retrouvent l’indice sur la reprise.');

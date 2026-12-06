@@ -614,28 +614,8 @@ body{overflow-wrap:break-word;}
 
 /* Indication discrète vers l'aide contextuelle, sous la grille. */
 .mc-indice-prompt {
-  margin: 0.55rem 0 0.85rem;
+  margin: 0.45rem 0 0.85rem;
   color: rgba(190, 211, 226, 0.72);
   font-size: 0.82rem;
-  text-align: right;
-}
-
-/* Le retour d'erreur reste lisible sous la grille, même dans la vue compacte. */
-#epreuveStatut.nautilus-error-box {
-  display: block !important;
-  margin: 0.5rem 0 0.75rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid rgba(255, 75, 62, 0.62);
-  border-left: 4px solid #ff4038;
-  border-radius: 10px;
-  background: rgba(95, 15, 18, 0.62);
-  color: #ffe1de;
-  box-shadow: 0 0 14px rgba(255, 35, 35, 0.16);
-}
-#epreuveStatut.nautilus-error-box .nautilus-error-title::before {
-  content: "🔴 ";
-}
-#epreuveStatut.nautilus-error-box .nautilus-error-detail {
-  display: block;
-  margin-top: 0.15rem;
+  text-align: center;
 }

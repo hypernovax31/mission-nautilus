@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
-  <link rel="stylesheet" href="css/palier2.css?v=30">
+  <link rel="stylesheet" href="css/palier2.css?v=31">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
   <script>
@@ -191,9 +191,8 @@
       </div>
     </h2>
     <div class="body">
-      <div id="epreuveStatut" class="status-banner info">⏳ <b>Préparation de la grille…</b></div>
       <div id="mcHost" class="game-stage"></div>
-      <p class="mc-indice-prompt">💡 Des indices peuvent être débloqués plus bas.</p>
+      <p class="mc-indice-prompt">💡 Des indices peuvent être débloqués en bas de page 👇</p>
       <section class="nautilus-hints-rack mc-indice-rack" id="mcIndiceRack" aria-live="polite">
         <div class="nautilus-hints-head">
           <div class="nautilus-hints-title">🧭 INDICE DE L’ÉQUIPAGE</div>
@@ -469,8 +468,8 @@
     if (n >= max) {
       declencherBlocage();
     } else {
-      window.NautilusErreurPalier.afficher($('epreuveStatut'), '❌ Mauvaise réponse.',
-        (max - n) + ' chance(s) restante(s). Toutes les cases passent au rouge puis le mot se vide tout seul : retape-le en entier.');
+      /* Le retour d'erreur du Palier 2 est uniquement visuel : les trois
+         voyants du bandeau s'allument via majVoyants(n), sans texte. */
       acte('mauvaise réponse (' + n + '/' + max + ')', 'warning');
     }
   }
