@@ -37,7 +37,7 @@ assert.match(css, /\.mc-indice-rack/);
 assert.match(css, /\.mc-indice-toast/);
 assert.match(page, /mots-croises\.js\?v=11/);
 assert.match(page, /css\/palier2\.css\?v=28/);
-assert.match(sw, /nautilus-v480/);
+assert.match(sw, /nautilus-v481/);
 assert.match(sw, /mots-croises\.js\?v=11/);
 assert.match(sw, /css\/palier2\.css\?v=28/);
 console.log('✓ Sélection → indice contextuel secteur + longueur, sans dévoiler la réponse.');

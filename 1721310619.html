@@ -246,14 +246,11 @@
 <script src="records-palier.js?v=3"></script>
 <script>
 /* ================= ÉPREUVE DU PALIER 2 — « MOTS CROISÉS » =================
-   Thème RÉTRO-FUTURISTE : 11 mots du quotidien du magasin (produits,
-   gestes, techniques), décrits dans la langue d'outre-temps du Nautilus
-   — le joueur reconnaît leur équivalent en rayon (défroisseur, diaphragme,
-   anti-skating, picking, réassort, ray tracing, steelbook, neuronal,
-   reprise, écotaxe, Pléiade).
-   Définitions « rétro-futuristes » : jamais le mot ni sa racine (le
-   générateur vérifie l'absence du mot en clair, la racine est relue à la
-   main). Grille 15×16, 81 cases, 14 croisements — construite et vérifiée
+   Thème magasin : 11 mots du quotidien (produits, services et gestes
+   de vente), décrits par des définitions courtes, concrètes et ancrées
+   dans les rayons, la caisse ou la préparation des commandes. Les
+   définitions ne donnent jamais le mot-réponse en clair.
+   Grille 15×16, 81 cases, 14 croisements — construite et vérifiée
    lettre par lettre par tools/generer_mots_croises.py (rejouable à
    l'identique).
    Règle calquée sur le Palier 1 : 3 mots faux tentés = remise en
@@ -300,17 +297,17 @@
   var _indiceEnCours = false;
 
   var MOTS = [
-    { num: 1, dir: 'h', row: 0, col: 2, reponse: 'STEELBOOK', secteur: 'rayon', definition: "Coffret plat à deux volets, trempé contre l'oubli, dont la surface polie renvoie au possesseur son propre visage avant de lui concéder l'accès à la fiction qu'il abrite." },
-    { num: 2, dir: 'v', row: 0, col: 5, reponse: 'ECOTAXE', secteur: 'caisse', definition: "Obole de compensation opérée à l'instant de l'acquisition, destinée à provisionner la cérémonie ultérieure de démantèlement et la restauration des équilibres que l'objet aura fatigués par sa seule circulation." },
-    { num: 3, dir: 'v', row: 3, col: 13, reponse: 'PICKING', secteur: 'stock', definition: "Protocole chrono-opérationnel de matérialisation sélective, piloté par une matrice d'allocation omnicanale, qui convertit une intention transactionnelle en micro-séquences de navigation tactile au sein d'un environnement indexé, jusqu'à stabilisation de l'unité désignée dans son vecteur de circulation." },
-    { num: 4, dir: 'h', row: 4, col: 5, reponse: 'ANTISKATING', secteur: 'rayon', definition: "Procédé métaphysique chargé de stabiliser la dérive latérale d'un vecteur acoustico-mental en injectant, dans la trajectoire d'un sillon cognitif, une contre-résonance spectrale destinée à empêcher la pensée non formulée de glisser vers son propre centre." },
-    { num: 5, dir: 'v', row: 7, col: 3, reponse: 'NEURONAL', secteur: 'rayon', definition: "Accélérateur matériel pour opérations de réduction dimensionnelle sur espaces vectoriels de grande dimension, avec pipeline dédié aux produits scalaires massivement parallèles." },
-    { num: 6, dir: 'h', row: 7, col: 6, reponse: 'RAYTRACING', secteur: 'rayon', definition: "Opération de cartographie négative où l'on ne décrit pas ce qui est, mais ce qu'un parcours hypothétique aurait dû rencontrer pour que l'apparence finale puisse justifier sa propre présence." },
-    { num: 6, dir: 'v', row: 7, col: 6, reponse: 'REASSORT', secteur: 'stock', definition: "Cycle régénératif à cadence différée qui restaure l'équilibre densitaire d'un ensemble ordonné, en réinjectant depuis une réserve latente les unités manquantes d'une trame consommée, jusqu'à rétablissement de la continuité perceptive de l'alignement." },
-    { num: 7, dir: 'v', row: 7, col: 10, reponse: 'REPRISE', secteur: 'sav', definition: "Clause de filiation inversée consentie à tout bien vieillissant : l'opérateur d'origine l'absorbe à nouveau, en négocie la déchéance selon un barème d'érosion, puis lui désigne un successeur qui ignorera tout de l'aîné." },
-    { num: 8, dir: 'v', row: 8, col: 1, reponse: 'PLEIADE', secteur: 'rayon', definition: "Fratrie lumineuse issue d'un unique embrasement, dont le nombre consacré dépasse d'une unité le témoignage du regard — matrice de toutes les confréries d'éclat, jusqu'à cette bibliothèque de peau fine où l'on inhume les œuvres qu'on estime achevées." },
-    { num: 9, dir: 'h', row: 10, col: 0, reponse: 'DEFROISSEUR', secteur: 'rayon', definition: "Dispositif moderne qui ajuste les fréquences internes d'une matière pour apaiser les tensions invisibles entre ses états, sans jamais intervenir physiquement." },
-    { num: 10, dir: 'h', row: 13, col: 1, reponse: 'DIAPHRAGME', secteur: 'rayon', definition: "Module orbiculaire à rétraction polyphasique, saturé d'un bruit électro-spectral, qui contracte un interstice d'éclat pour dériver la densité du visible comme un mécanisme optico-analogique en dérive temporelle." }
+    { num: 1, dir: 'h', row: 0, col: 2, reponse: 'STEELBOOK', secteur: 'rayon', definition: "Au rayon films et jeux, c'est un boîtier métallique de collection, plus solide qu'un boîtier plastique." },
+    { num: 2, dir: 'v', row: 0, col: 5, reponse: 'ECOTAXE', secteur: 'caisse', definition: "À l'achat d'un appareil électrique ou électronique, cette contribution affichée sur le ticket aide à financer son recyclage." },
+    { num: 3, dir: 'v', row: 3, col: 13, reponse: 'PICKING', secteur: 'stock', definition: "Pour préparer une commande en ligne, un employé parcourt le magasin ou la réserve et rassemble les articles demandés." },
+    { num: 4, dir: 'h', row: 4, col: 5, reponse: 'ANTISKATING', secteur: 'rayon', definition: "Sur une platine vinyle, ce réglage empêche le bras de dériver vers le centre du disque et aide la pointe à suivre le sillon." },
+    { num: 5, dir: 'v', row: 7, col: 3, reponse: 'NEURONAL', secteur: 'rayon', definition: "Dans la fiche d'un ordinateur, ce composant accélère des tâches d'intelligence artificielle, comme reconnaître une image." },
+    { num: 6, dir: 'h', row: 7, col: 6, reponse: 'RAYTRACING', secteur: 'rayon', definition: "Dans un jeu vidéo, cette technique calcule la lumière pour rendre les reflets, les ombres et l'éclairage plus réalistes." },
+    { num: 6, dir: 'v', row: 7, col: 6, reponse: 'REASSORT', secteur: 'stock', definition: "Quand un article manque au rayon, une livraison depuis la réserve ou l'entrepôt permet d'en remettre en vente." },
+    { num: 7, dir: 'v', row: 7, col: 10, reponse: 'REPRISE', secteur: 'sav', definition: "À l'achat d'un appareil neuf, le client rapporte son ancien équipement au magasin, qui peut lui proposer une valeur selon son état." },
+    { num: 8, dir: 'v', row: 8, col: 1, reponse: 'PLEIADE', secteur: 'rayon', definition: "Au rayon livres, cette collection rassemble des œuvres classiques dans de petits volumes reliés, imprimés sur papier très fin." },
+    { num: 9, dir: 'h', row: 10, col: 0, reponse: 'DEFROISSEUR', secteur: 'rayon', definition: "Au rayon entretien du linge, cet appareil envoie de la vapeur pour lisser un vêtement suspendu, sans table à repasser." },
+    { num: 10, dir: 'h', row: 13, col: 1, reponse: 'DIAPHRAGME', secteur: 'rayon', definition: "Dans un objectif photo, ce mécanisme règle l'ouverture qui laisse entrer la lumière et influence la zone de netteté." }
   ];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -951,9 +948,9 @@
      arme réellement la partie (lancer() : blocage vérifié en réseau,
      vue épreuve, grille). */
   window.NautilusBriefing.afficher($('briefHost'), {
-    intro: "« Bienvenue à bord, matelot ». Le <b>Nautilus</b> consigne votre univers dans une langue d'un autre âge. Déchiffrez chaque description rétro-futuriste pour identifier les articles correspondants dans vos rayons.",
+    intro: "« Bienvenue à bord, matelot ». Le <b>Nautilus</b> vous confie une mission de repérage en magasin : lisez chaque définition concrète et retrouvez le produit, le service ou le geste correspondant.",
     consignes: [
-      { ico: '✍️', html: "<b>" + MOTS.length + " mots à retrouver</b> — chaque définition cache un article de vos rayons." },
+      { ico: '✍️', html: "<b>" + MOTS.length + " mots à retrouver</b> — les définitions parlent des produits, des services et des situations rencontrés en magasin." },
       { ico: '⏱️', html: "<b>Plongée en mer calme</b> : aucun chronomètre pour répondre." },
       { ico: '🚨', warn: true, html: "<b>3 erreurs maximum</b> : la 3ème erreur allume tous les voyants et provoque la remontée en surface — un équipier prend le relais et retrouve la grille avec les mots déjà trouvés." },
       { ico: '🚪', warn: true, html: "<b>Quitter la grille en cours = abandon</b> : remontée immédiate en surface, même barème que pour les erreurs — un équipier prend le relais." }
