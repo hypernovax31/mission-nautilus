@@ -11,16 +11,14 @@ assert.doesNotMatch(source, /selectionner\(m, kk\)/,
   'le toucher direct ne transmet plus une position arbitraire du curseur');
 assert.match(source, /if \(suivante\) suivante\.focus\(\{ preventScroll: true \}\)/,
   'après frappe, le curseur avance comme avant');
-assert.match(source, /function amenerGrilleSousBandeau\(\)[\s\S]*?document\.querySelector\('\.topbar'\)[\s\S]*?getBoundingClientRect\(\)\.bottom[\s\S]*?window\.scrollTo\(\{ top: cible, behavior: 'smooth' \}\)/,
-  'le scroll calcule la hauteur réelle du bandeau sticky pour ne jamais recouvrir la grille');
-assert.doesNotMatch(source, /grille\.scrollIntoView\(/,
-  'le défilement natif ne place plus la grille derrière le bandeau');
-assert.match(source, /window\.visualViewport && window\.visualViewport\.height[\s\S]*?var basVisible = viewportVisible - 16/,
+assert.match(source, /function ajusterMotVisible\(\)[\s\S]*?caseDuMot\(actif\)[\s\S]*?visualViewport[\s\S]*?window\.scrollBy\(\{ top: delta, behavior: 'smooth' \}\)/,
+  'le mot sélectionné est ajusté dans la zone visible au-dessus du bandeau et du clavier');
+assert.match(source, /if \(input\) input\.focus\(\);[\s\S]*?opts\.onSelection[\s\S]*?ajusterMotVisible\(\)/,
+  'le focus clavier précède callback et défilement');
+assert.match(source, /var bas = haut \+ \(vv \? vv\.height : window\.innerHeight\)/,
   'la hauteur visible est calculée au-dessus du clavier iPhone');
-assert.match(source, /Focus synchrone pendant le geste utilisateur[\s\S]*?if \(input\) input\.focus\(\)/,
-  'le focus iOS est synchrone et sans preventScroll afin d’ouvrir le clavier');
-assert.doesNotMatch(source, /setTimeout\(amenerGrilleSousBandeau/,
-  'aucun défilement différé ne vient annuler l’ouverture du clavier');
-assert.match(page, /mots-croises\.js\?v=17/);
-assert.match(sw, /mots-croises\.js\?v=17/);
+assert.match(source, /iOS n'ouvre le clavier[\s\S]*?if \(input\) input\.focus\(\)/,
+  'le focus iOS est synchrone avant callback et défilement');
+assert.match(page, /mots-croises\.js\?v=18/);
+assert.match(sw, /mots-croises\.js\?v=18/);
 console.log('✓ Palier 2 : sélection au début de chaque mot, ou après sa première lettre déjà saisie.');

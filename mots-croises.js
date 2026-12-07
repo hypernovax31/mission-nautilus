@@ -97,23 +97,6 @@
 
     function casesActives() { return actif ? caseDuMot(actif) : []; }
 
-    function amenerGrilleSousBandeau() {
-      if (!grille || typeof grille.getBoundingClientRect !== 'function') return;
-      var rect = grille.getBoundingClientRect();
-      var bandeau = document.querySelector('.topbar');
-      var basBandeau = bandeau ? bandeau.getBoundingClientRect().bottom : 0;
-      var hautVisible = Math.max(0, basBandeau) + 12;
-      /* Sur iPhone, innerHeight reste souvent celui du viewport de mise en
-         page quand le clavier s’ouvre. visualViewport.height reflète la zone
-         réellement visible au-dessus du clavier virtuel. */
-      var viewportVisible = window.visualViewport && window.visualViewport.height
-        ? window.visualViewport.height : window.innerHeight;
-      var basVisible = viewportVisible - 16;
-      if (rect.top >= hautVisible && rect.bottom <= basVisible) return;
-      var cible = Math.max(0, window.pageYOffset + rect.top - hautVisible);
-      window.scrollTo({ top: cible, behavior: 'smooth' });
-    }
-
     function peindre() {
       /* surlignage : curseur > mot actif > normal */
       hote.querySelectorAll('.mc-case').forEach(function (el) {
@@ -146,16 +129,46 @@
       return cases[cases.length - 1];
     }
 
+    function ajusterMotVisible() {
+      if (!actif) return;
+      var cases = caseDuMot(actif);
+      var premiere = hote.querySelector('[data-k="' + cases[0] + '"]');
+      var derniere = hote.querySelector('[data-k="' + cases[cases.length - 1] + '"]');
+      if (!premiere || !derniere || typeof premiere.getBoundingClientRect !== 'function'
+          || typeof derniere.getBoundingClientRect !== 'function') return;
+      var debut = premiere.getBoundingClientRect().top;
+      var fin = derniere.getBoundingClientRect().bottom;
+      var vv = window.visualViewport;
+      var haut = vv ? vv.offsetTop : 0;
+      var bas = haut + (vv ? vv.height : window.innerHeight);
+      var bandeau = document.querySelector('.topbar');
+      if (bandeau) haut = Math.max(haut, bandeau.getBoundingClientRect().bottom);
+      var marge = 10;
+      var delta = debut < haut + marge ? debut - haut - marge
+        : (fin > bas - marge ? fin - bas + marge : 0);
+      if (delta) window.scrollBy({ top: delta, behavior: 'smooth' });
+    }
+
     function selectionner(mot) {
       actif = mot;
       if (!mot) { peindre(); return; }
       var cases = caseDuMot(mot);
       curseur = premiereCaseDeSaisie(mot) || cases[0];
       peindre();
-      if (typeof opts.onSelection === 'function') opts.onSelection(mot, !!motsJustes[mot.dir + mot.num]);
       var input = hote.querySelector('[data-k="' + curseur + '"] .mc-input');
-      /* Focus synchrone pendant le geste utilisateur : éviter preventScroll sur iOS. */
+      /* iOS n'ouvre le clavier que si le focus est l'action immédiate du
+         geste utilisateur : le faire avant tout callback ou défilement. */
       if (input) input.focus();
+      if (typeof opts.onSelection === 'function') opts.onSelection(mot, !!motsJustes[mot.dir + mot.num]);
+      ajusterMotVisible();
+      var vv = window.visualViewport;
+      if (vv && vv.addEventListener) {
+        var recalculer = function () {
+          vv.removeEventListener('resize', recalculer);
+          ajusterMotVisible();
+        };
+        vv.addEventListener('resize', recalculer, { once: true });
+      }
     }
 
     function aller(delta) {

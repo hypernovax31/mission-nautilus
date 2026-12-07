@@ -263,12 +263,12 @@ console.log('✓ [Pages 2 → 7] garde partagée, penaliser → declencherBlocag
 
 /* ---------- 6. Versions ---------- */
 const sw = fs.readFileSync('sw.js', 'utf8');
-assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v501';"), 'sw.js : nautilus-v477');
+assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v502';"), 'sw.js : nautilus-v477');
 assert.ok(sw.includes('./matelot-blocages.js?v=5') && sw.includes('./palier-sas.js?v=14'), 'sw.js : matelot-blocages.js?v=5 et palier-sas.js?v=14');
 for (const f of ['1721310619.html', '1831411720.html', '1941512821.html', '2051613922.html', '21617141023.html', '22718151124.html', '23819161225.html']) {
   const s = fs.readFileSync(f, 'utf8');
   assert.ok(s.includes('matelot-blocages.js?v=5') && s.includes('palier-sas.js?v=14'), `${f} : versions à jour`);
 }
-console.log('✓ [Versions] nautilus-v501, matelot-blocages.js?v=5, palier-sas.js?v=14 (7 pages + sw.js).');
+console.log('✓ [Versions] nautilus-v502, matelot-blocages.js?v=5, palier-sas.js?v=14 (7 pages + sw.js).');
 
 console.log('\n=== TOUS LES TESTS PASSENT ===');

@@ -22,7 +22,7 @@ assert.match(page, /var equipageCode = isTest \? 'TEST' : ident\.teamCode;/,
 assert.doesNotMatch(page, /localStorage\.getItem\('nautilusCurrentTeam'\)\s*\|\|\s*'NEMO'/,
   'pas de repli d’équipe périmé');
 assert.match(page, /palier4-bataille\.js\?v=7/);
-assert.match(sw, /nautilus-v501/);
+assert.match(sw, /nautilus-v502/);
 assert.match(sw, /palier4-bataille\.js\?v=7/);
 console.log('✓ Pas de repli silencieux NEMO ; aucune partie ne démarre sans équipe confirmée.');
 console.log('✓ Progression locale et Firestore confinés au code équipe confirmé.');
@@ -57,5 +57,5 @@ assert.equal(writes.length, 1, 'les appels suivants ne réinitialisent plus la p
 await sandbox.window.NautilusBataille.preparerProgressionEquipe('ARONNAX');
 assert.equal(writes.length, 1, 'les autres équipages ne sont jamais purgés');
 console.log('✓ Migration NEMO : purge locale + Firestore unique, marquée, sans toucher aux autres équipages.');
-console.log('✓ Versions palier4-bataille.js?v=6, nautilus-v501.');
+console.log('✓ Versions palier4-bataille.js?v=6, nautilus-v502.');
 console.log('\n=== TOUS LES TESTS PASSENT ===');
