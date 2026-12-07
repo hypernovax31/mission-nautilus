@@ -141,12 +141,11 @@
       return cases[cases.length - 1];
     }
 
-    function selectionner(mot, cellCible) {
+    function selectionner(mot) {
       actif = mot;
       if (!mot) { peindre(); return; }
       var cases = caseDuMot(mot);
-      curseur = (cellCible && cases.indexOf(cellCible) >= 0) ? cellCible
-        : (premiereCaseDeSaisie(mot) || cases[0]);
+      curseur = premiereCaseDeSaisie(mot) || cases[0];
       peindre();
       if (typeof opts.onSelection === 'function') opts.onSelection(mot, !!motsJustes[mot.dir + mot.num]);
       var input = hote.querySelector('[data-k="' + curseur + '"] .mc-input');
@@ -340,7 +339,7 @@
             if (fini) return;
             var pref = (actif && curseur === kk) ? (actif.dir === 'h' ? 'v' : 'h') : (actif ? actif.dir : null);
             var m = motSurCase(kk, pref) || motSurCase(kk, null);
-            if (m) selectionner(m, kk);
+            if (m) selectionner(m);
           });
         })(k, d, input);
         d.appendChild(input);
