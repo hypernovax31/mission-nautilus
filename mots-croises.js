@@ -382,6 +382,7 @@
       mots.filter(function (m) { return m.dir === g[0]; }).forEach(function (m) {
         var b = document.createElement('button');
         b.type = 'button';
+        b.tabIndex = -1;
         b.className = 'mc-def';
         b.dataset.num = m.num;
         b.dataset.dir = m.dir;
@@ -394,11 +395,11 @@
         b.innerHTML = '<span class="mc-def-numtxt">' + m.num + '.</span>'
           + '<span class="mc-def-txt">' + m.definition + '</span>'
           + '<span class="mc-def-check" aria-hidden="true">✔</span>';
+        /* Empêcher le bouton de définition de capter le focus au toucher :
+           il le reprendrait à l’input pendant la séquence tactile iOS. */
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
         b.addEventListener('click', function () {
           if (fini) return;
-          /* Le click suit le focus natif du bouton : placer alors le focus
-             sur l’input évite que le focus par défaut du bouton ne le vole
-             (cas iOS Safari, contrairement au pointerdown). */
           selectionner(m);
         });
         groupe.appendChild(b);
