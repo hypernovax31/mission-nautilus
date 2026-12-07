@@ -8,7 +8,8 @@ const p5 = read('juste-prix.js');
 const p6 = read('quiz-palier6.js');
 const css = [read('css/palier2.css'), read('css/palier4.css'), read('css/palier5.css'), read('css/palier6.css')].join('\n');
 
-assert.ok(p2.indexOf('id="mcHost"') < p2.indexOf('id="mcVoyantsRack"'), 'Palier 2 : voyants juste après la grille');
+assert.ok(p2.indexOf('id="mcVoyantsRack"') < p2.indexOf('id="mcHost"'), 'Palier 2 : voyants centrés au-dessus de la grille');
+assert.ok(p2.includes("afterGridText: '💡 Des indices peuvent être débloqués en bas de page 👇'") && read('mots-croises.js').indexOf('hote.appendChild(grille)') < read('mots-croises.js').indexOf('noteSousGrille') && read('mots-croises.js').indexOf('noteSousGrille') < read('mots-croises.js').indexOf('hote.appendChild(defs)'), 'Palier 2 : indication placée immédiatement après la grille et avant les définitions');
 assert.match(p2, /function onErreur\(n, max\)[\s\S]*?majVoyants\(n\)/, 'Palier 2 : chaque faute actualise les voyants');
 assert.ok(p4.indexOf("<!-- 3. Radar Sonar 8x8 -->") < p4.indexOf('id="btVoyantsBox"') && p4.indexOf('id="btVoyantsBox"') < p4.indexOf('id="btLogStatus"'), 'Palier 4 : voyants sous la zone de tir, avant son retour de statut');
 assert.match(p4, /ERREURS[\s\S]*?id="btVoyant1"[\s\S]*?id="btVoyant2"[\s\S]*?id="btVoyant3"/);

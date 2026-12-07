@@ -369,6 +369,12 @@
     });
 
     hote.appendChild(grille);
+    if (opts.afterGridText) {
+      var noteSousGrille = document.createElement('p');
+      noteSousGrille.className = 'mc-indice-prompt';
+      noteSousGrille.textContent = opts.afterGridText;
+      hote.appendChild(noteSousGrille);
+    }
     hote.appendChild(defs);
 
     /* ---------- Reprise d'une grille PARTAGÉE (option etatInitial) ----------

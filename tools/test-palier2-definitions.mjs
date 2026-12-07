@@ -23,8 +23,8 @@ assert.match(page, /définitions principales sont imagées et peu orientées mag
 assert.match(page, /function texteIndiceMot\(mot\)[\s\S]*?mot\.indice/);
 assert.doesNotMatch(page.match(/function texteIndiceMot\(mot\)[\s\S]*?\n  }/)?.[0] || '', /\.length/,
   'le nombre de lettres ne fait plus partie de l’indice');
-assert.match(sw, /nautilus-v489/);
+assert.match(sw, /nautilus-v490/);
 console.log('✓ Les 11 définitions sont imagées, concises et non orientées magasin.');
 console.log('✓ Chaque mot a un indice séparé, concret et ancré dans le magasin, sans révéler la réponse.');
 console.log('✓ Aucun indice n’affiche le nombre de lettres.');
-console.log('✓ Cache SW nautilus-v489.');
+console.log('✓ Cache SW nautilus-v490.');
