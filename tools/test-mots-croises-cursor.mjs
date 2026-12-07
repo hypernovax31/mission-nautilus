@@ -17,8 +17,10 @@ assert.doesNotMatch(source, /grille\.scrollIntoView\(/,
   'le défilement natif ne place plus la grille derrière le bandeau');
 assert.match(source, /window\.visualViewport && window\.visualViewport\.height[\s\S]*?var basVisible = viewportVisible - 16/,
   'la hauteur visible est calculée au-dessus du clavier iPhone');
-assert.match(source, /vv\.addEventListener\('resize', ajusterApresOuverture[\s\S]*?setTimeout\(amenerGrilleSousBandeau, 350\)/,
-  'le défilement est recalculé à l’ouverture du clavier et après son animation');
-assert.match(page, /mots-croises\.js\?v=16/);
-assert.match(sw, /mots-croises\.js\?v=16/);
+assert.match(source, /Focus synchrone pendant le geste utilisateur[\s\S]*?if \(input\) input\.focus\(\)/,
+  'le focus iOS est synchrone et sans preventScroll afin d’ouvrir le clavier');
+assert.doesNotMatch(source, /setTimeout\(amenerGrilleSousBandeau/,
+  'aucun défilement différé ne vient annuler l’ouverture du clavier');
+assert.match(page, /mots-croises\.js\?v=17/);
+assert.match(sw, /mots-croises\.js\?v=17/);
 console.log('✓ Palier 2 : sélection au début de chaque mot, ou après sa première lettre déjà saisie.');

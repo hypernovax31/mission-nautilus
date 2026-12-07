@@ -154,7 +154,8 @@
       peindre();
       if (typeof opts.onSelection === 'function') opts.onSelection(mot, !!motsJustes[mot.dir + mot.num]);
       var input = hote.querySelector('[data-k="' + curseur + '"] .mc-input');
-      if (input) input.focus({ preventScroll: true });
+      /* Focus synchrone pendant le geste utilisateur : éviter preventScroll sur iOS. */
+      if (input) input.focus();
     }
 
     function aller(delta) {
@@ -387,19 +388,8 @@
           /* Clic sur une définition → ramener la grille dans la fenêtre
              sans la glisser sous le bandeau sticky, dont la hauteur varie
              avec les retours à la ligne sur mobile. */
-          amenerGrilleSousBandeau();
-          /* Le clavier iOS se déploie après le focus : réaligner à son
-             ouverture puis après son animation pour ne pas recouvrir la
-             grille avec sa hauteur finale. */
-          var vv = window.visualViewport;
-          if (vv && typeof vv.addEventListener === 'function') {
-            var ajusterApresOuverture = function () {
-              vv.removeEventListener('resize', ajusterApresOuverture);
-              amenerGrilleSousBandeau();
-            };
-            vv.addEventListener('resize', ajusterApresOuverture, { once: true });
-          }
-          setTimeout(amenerGrilleSousBandeau, 350);
+          /* Ne pas lancer un second scroll après le focus : iOS peut alors
+             annuler l'ouverture du clavier virtuel. */
         });
         groupe.appendChild(b);
       });
