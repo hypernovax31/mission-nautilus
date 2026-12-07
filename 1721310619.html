@@ -461,6 +461,8 @@
       /* L’aide reste sur l’écran de jeu, jamais sur l’écran de remontée.
          La défaite détruit le titre du mini-jeu : on y réaffiche donc les
          voyants atteints pour conserver le retour visuel du Palier 1. */
+      var voyantsJeu = $('mcVoyantsRack');
+      if (voyantsJeu) { voyantsJeu.hidden = true; voyantsJeu.style.display = 'none'; }
       var indice = $('mcIndiceRack');
       if (indice) { indice.hidden = true; indice.style.display = 'none'; }
       var aideIndice = document.querySelector('.mc-indice-prompt');
