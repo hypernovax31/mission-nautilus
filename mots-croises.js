@@ -118,11 +118,10 @@
     function premiereCaseDeSaisie(mot) {
       var cases = caseDuMot(mot);
       if (!cases.length) return null;
-      /* Une sélection de définition repart au début du mot. Si sa première
-         lettre est déjà posée/verrouillée (croisement ou frappe précédente),
-         le curseur se place juste après, puis saute seulement les cases
-         verrouillées qui ne peuvent pas recevoir de frappe. */
-      var index = (saisie[cases[0]] || verrouille[cases[0]]) ? 1 : 0;
+      /* Se placer après la dernière lettre déjà posée au début du mot,
+         puis chercher la première case encore saisissable. */
+      var index = 0;
+      while (index < cases.length && saisie[cases[index]]) index++;
       for (; index < cases.length; index++) {
         if (!verrouille[cases[index]]) return cases[index];
       }
@@ -354,11 +353,20 @@
             else if (e.key === 'ArrowDown' && actif && actif.dir === 'v') { e.preventDefault(); aller(1); }
             else if (e.key === 'ArrowUp' && actif && actif.dir === 'v') { e.preventDefault(); aller(-1); }
           });
-          dd.addEventListener('click', function () {
+          var selectionAuPointer = false;
+          function choisirMotTouche() {
             if (fini) return;
             var pref = (actif && curseur === kk) ? (actif.dir === 'h' ? 'v' : 'h') : (actif ? actif.dir : null);
             var m = motSurCase(kk, pref) || motSurCase(kk, null);
             if (m) selectionner(m);
+          }
+          dd.addEventListener('pointerdown', function () {
+            selectionAuPointer = true;
+            choisirMotTouche();
+          });
+          dd.addEventListener('click', function () {
+            if (selectionAuPointer) { selectionAuPointer = false; return; }
+            choisirMotTouche();
           });
         })(k, d, input);
         d.appendChild(input);
@@ -395,14 +403,18 @@
         b.innerHTML = '<span class="mc-def-numtxt">' + m.num + '.</span>'
           + '<span class="mc-def-txt">' + m.definition + '</span>'
           + '<span class="mc-def-check" aria-hidden="true">✔</span>';
+        var selectionAuPointer = false;
+        /* iOS requiert que focus() se produise directement pendant le geste
+           tactile ; pointerdown est plus fiable que le click synthétisé. */
+        b.addEventListener('pointerdown', function () {
+          if (fini) return;
+          selectionAuPointer = true;
+          selectionner(m);
+        });
         b.addEventListener('click', function () {
           if (fini) return;
+          if (selectionAuPointer) { selectionAuPointer = false; return; }
           selectionner(m);
-          /* Clic sur une définition → ramener la grille dans la fenêtre
-             sans la glisser sous le bandeau sticky, dont la hauteur varie
-             avec les retours à la ligne sur mobile. */
-          /* Ne pas lancer un second scroll après le focus : iOS peut alors
-             annuler l'ouverture du clavier virtuel. */
         });
         groupe.appendChild(b);
       });
