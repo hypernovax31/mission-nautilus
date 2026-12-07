@@ -97,6 +97,18 @@
 
     function casesActives() { return actif ? caseDuMot(actif) : []; }
 
+    function amenerGrilleSousBandeau() {
+      if (!grille || typeof grille.getBoundingClientRect !== 'function') return;
+      var rect = grille.getBoundingClientRect();
+      var bandeau = document.querySelector('.topbar');
+      var basBandeau = bandeau ? bandeau.getBoundingClientRect().bottom : 0;
+      var hautVisible = Math.max(0, basBandeau) + 12;
+      var basVisible = window.innerHeight - 16;
+      if (rect.top >= hautVisible && rect.bottom <= basVisible) return;
+      var cible = Math.max(0, window.pageYOffset + rect.top - hautVisible);
+      window.scrollTo({ top: cible, behavior: 'smooth' });
+    }
+
     function peindre() {
       /* surlignage : curseur > mot actif > normal */
       hote.querySelectorAll('.mc-case').forEach(function (el) {
@@ -368,14 +380,10 @@
         b.addEventListener('click', function () {
           if (fini) return;
           selectionner(m);
-          /* Clic sur une définition → la page GLISSE jusqu'au haut de la
-             grille : sur petit écran les définitions sont SOUS la grille,
-             le mot choisi serait surligné hors champ. Le scroll-margin-top
-             du CSS évite la topbar sticky. Inerte si la grille est déjà
-             entièrement visible (grand écran, grille à droite). */
-          if (typeof grille.scrollIntoView === 'function') {
-            grille.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
+          /* Clic sur une définition → ramener la grille dans la fenêtre
+             sans la glisser sous le bandeau sticky, dont la hauteur varie
+             avec les retours à la ligne sur mobile. */
+          amenerGrilleSousBandeau();
         });
         groupe.appendChild(b);
       });

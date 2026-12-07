@@ -23,7 +23,7 @@ assert.match(quiz, /marquerAideUtilisee\('temps'\)/);
 assert.match(quiz, /marquerAideUtilisee\('passe'\)/);
 assert.match(quiz, /Acquis par l’équipe/);
 assert.match(css, /\.qz-indices-box[\s\S]*?linear-gradient/);
-assert.match(sw, /nautilus-v497/);
+assert.match(sw, /nautilus-v498/);
 console.log('✓ Palier 2 : indices par mot relus depuis l’état partagé et conservés pour l’équipe.');
 console.log('✓ Palier 6 : aides consommées marquées dans teams/{code}, réutilisation empêchée pour les futurs équipiers.');
 console.log('✓ Mode test et aperçus non persistés ; les deux panneaux d’indices ont un style harmonisé.');

@@ -9,6 +9,10 @@ assert.match(source, /cellCible && cases\.indexOf\(cellCible\) >= 0\) \? cellCib
   'un toucher direct sur une case garde son emplacement explicite');
 assert.match(source, /if \(suivante\) suivante\.focus\(\{ preventScroll: true \}\)/,
   'après frappe, le curseur avance comme avant');
-assert.match(page, /mots-croises\.js\?v=13/);
-assert.match(sw, /mots-croises\.js\?v=13/);
+assert.match(source, /function amenerGrilleSousBandeau\(\)[\s\S]*?document\.querySelector\('\.topbar'\)[\s\S]*?getBoundingClientRect\(\)\.bottom[\s\S]*?window\.scrollTo\(\{ top: cible, behavior: 'smooth' \}\)/,
+  'le scroll calcule la hauteur réelle du bandeau sticky pour ne jamais recouvrir la grille');
+assert.doesNotMatch(source, /grille\.scrollIntoView\(/,
+  'le défilement natif ne place plus la grille derrière le bandeau');
+assert.match(page, /mots-croises\.js\?v=14/);
+assert.match(sw, /mots-croises\.js\?v=14/);
 console.log('✓ Palier 2 : sélection au début de chaque mot, ou après sa première lettre déjà saisie.');
