@@ -103,7 +103,12 @@
       var bandeau = document.querySelector('.topbar');
       var basBandeau = bandeau ? bandeau.getBoundingClientRect().bottom : 0;
       var hautVisible = Math.max(0, basBandeau) + 12;
-      var basVisible = window.innerHeight - 16;
+      /* Sur iPhone, innerHeight reste souvent celui du viewport de mise en
+         page quand le clavier s’ouvre. visualViewport.height reflète la zone
+         réellement visible au-dessus du clavier virtuel. */
+      var viewportVisible = window.visualViewport && window.visualViewport.height
+        ? window.visualViewport.height : window.innerHeight;
+      var basVisible = viewportVisible - 16;
       if (rect.top >= hautVisible && rect.bottom <= basVisible) return;
       var cible = Math.max(0, window.pageYOffset + rect.top - hautVisible);
       window.scrollTo({ top: cible, behavior: 'smooth' });
@@ -383,6 +388,18 @@
              sans la glisser sous le bandeau sticky, dont la hauteur varie
              avec les retours à la ligne sur mobile. */
           amenerGrilleSousBandeau();
+          /* Le clavier iOS se déploie après le focus : réaligner à son
+             ouverture puis après son animation pour ne pas recouvrir la
+             grille avec sa hauteur finale. */
+          var vv = window.visualViewport;
+          if (vv && typeof vv.addEventListener === 'function') {
+            var ajusterApresOuverture = function () {
+              vv.removeEventListener('resize', ajusterApresOuverture);
+              amenerGrilleSousBandeau();
+            };
+            vv.addEventListener('resize', ajusterApresOuverture, { once: true });
+          }
+          setTimeout(amenerGrilleSousBandeau, 350);
         });
         groupe.appendChild(b);
       });

@@ -15,6 +15,10 @@ assert.match(source, /function amenerGrilleSousBandeau\(\)[\s\S]*?document\.quer
   'le scroll calcule la hauteur réelle du bandeau sticky pour ne jamais recouvrir la grille');
 assert.doesNotMatch(source, /grille\.scrollIntoView\(/,
   'le défilement natif ne place plus la grille derrière le bandeau');
-assert.match(page, /mots-croises\.js\?v=15/);
-assert.match(sw, /mots-croises\.js\?v=15/);
+assert.match(source, /window\.visualViewport && window\.visualViewport\.height[\s\S]*?var basVisible = viewportVisible - 16/,
+  'la hauteur visible est calculée au-dessus du clavier iPhone');
+assert.match(source, /vv\.addEventListener\('resize', ajusterApresOuverture[\s\S]*?setTimeout\(amenerGrilleSousBandeau, 350\)/,
+  'le défilement est recalculé à l’ouverture du clavier et après son animation');
+assert.match(page, /mots-croises\.js\?v=16/);
+assert.match(sw, /mots-croises\.js\?v=16/);
 console.log('✓ Palier 2 : sélection au début de chaque mot, ou après sa première lettre déjà saisie.');
