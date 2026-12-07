@@ -40,11 +40,13 @@ assert.match(page, /💡 Des indices peuvent être débloqués en bas de page �
 assert.doesNotMatch(page, /id="epreuveStatut"/, 'aucun encart de texte au-dessus de la grille');
 assert.match(page, /function onErreur\(n, max\)[\s\S]*?majVoyants\(n\)[\s\S]*?Le retour d'erreur du Palier 2 est uniquement visuel/,
   'les erreurs n’affichent que les voyants rouges, sans message textuel');
+assert.match(page, /function afficherBlocage[\s\S]*?mcIndiceRack[\s\S]*?indice\.hidden = true[\s\S]*?mc-defaite-voyants[\s\S]*?nautilus-voyant active/,
+  'l’encart d’indice est caché en défaite et les voyants atteints restent visibles');
 assert.match(page, /mots-croises\.js\?v=11/);
-assert.match(page, /css\/palier2\.css\?v=31/);
-assert.match(sw, /nautilus-v486/);
+assert.match(page, /css\/palier2\.css\?v=32/);
+assert.match(sw, /nautilus-v487/);
 assert.match(sw, /mots-croises\.js\?v=11/);
-assert.match(sw, /css\/palier2\.css\?v=31/);
+assert.match(sw, /css\/palier2\.css\?v=32/);
 console.log('✓ Sélection → indice contextuel issu du champ concret du mot, sans dévoiler la réponse.');
 console.log('✓ Indice équipe persisté, blocage personnel fixe d’1 h sans incrémenter les échecs.');
 console.log('✓ Test/aperçu gratuit ; les autres matelots retrouvent l’indice sur la reprise.');

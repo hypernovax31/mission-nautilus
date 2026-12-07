@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
-  <link rel="stylesheet" href="css/palier2.css?v=31">
+  <link rel="stylesheet" href="css/palier2.css?v=32">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
   <script>
@@ -459,6 +459,27 @@
           : (motif === 'indice_demande' ? 'Indice demandé — il reste acquis à tout l’équipage'
           : '3 erreurs au Palier 2')
       });
+      /* L’aide reste sur l’écran de jeu, jamais sur l’écran de remontée.
+         La défaite détruit le titre du mini-jeu : on y réaffiche donc les
+         voyants atteints pour conserver le retour visuel du Palier 1. */
+      var indice = $('mcIndiceRack');
+      if (indice) indice.hidden = true;
+      var aideIndice = document.querySelector('.mc-indice-prompt');
+      if (aideIndice) aideIndice.hidden = true;
+      if (motif !== 'indice_demande' && motif !== 'sortie_jeu') {
+        var ecranDefaite = host.querySelector('.lost-screen');
+        if (ecranDefaite) {
+          var rack = document.createElement('div');
+          rack.className = 'nautilus-voyants-rack mc-defaite-voyants';
+          rack.setAttribute('role', 'img');
+          rack.setAttribute('aria-label', '3 erreurs sur 3');
+          rack.innerHTML = '<span class="nautilus-voyants-lbl">ERREURS</span><div class="nautilus-voyants">'
+            + '<span class="nautilus-voyant active"></span><span class="nautilus-voyant active"></span><span class="nautilus-voyant active"></span></div>';
+          var cause = ecranDefaite.querySelector('.lost-cause');
+          if (cause && cause.parentNode) cause.parentNode.insertBefore(rack, cause.nextSibling);
+          else ecranDefaite.insertBefore(rack, ecranDefaite.querySelector('.lost-info-grid'));
+        }
+      }
     }
   }
 

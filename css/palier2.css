@@ -619,3 +619,9 @@ body{overflow-wrap:break-word;}
   font-size: 0.82rem;
   text-align: center;
 }
+
+.mc-defaite-voyants {
+  justify-content: center;
+  width: max-content;
+  margin: 1rem auto;
+}
