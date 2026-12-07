@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
-  <link rel="stylesheet" href="css/palier2.css?v=32">
+  <link rel="stylesheet" href="css/palier2.css?v=34">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
   <script>
@@ -181,7 +181,11 @@
   <section class="card gate-unlocked" id="gateUnlocked" hidden>
     <h2 class="card-h2-split" id="sasUnlockedTitle">
       <span>PALIER 2</span>
-      <div class="nautilus-voyants-rack" id="mcVoyantsRack" title="3 erreurs maximum">
+    </h2>
+    <div class="body">
+      <div id="mcHost" class="game-stage"></div>
+      <p class="mc-indice-prompt">💡 Des indices peuvent être débloqués en bas de page 👇</p>
+      <div class="nautilus-voyants-rack mc-game-voyants" id="mcVoyantsRack" title="3 erreurs maximum">
         <span class="nautilus-voyants-lbl">ERREURS</span>
         <div class="nautilus-voyants">
           <span class="nautilus-voyant" id="mcVoyant1"></span>
@@ -189,10 +193,6 @@
           <span class="nautilus-voyant" id="mcVoyant3"></span>
         </div>
       </div>
-    </h2>
-    <div class="body">
-      <div id="mcHost" class="game-stage"></div>
-      <p class="mc-indice-prompt">💡 Des indices peuvent être débloqués en bas de page 👇</p>
       <section class="nautilus-hints-rack mc-indice-rack" id="mcIndiceRack" aria-live="polite">
         <div class="nautilus-hints-head">
           <div class="nautilus-hints-title">🧭 INDICE DE L’ÉQUIPAGE</div>

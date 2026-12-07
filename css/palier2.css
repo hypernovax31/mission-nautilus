@@ -625,3 +625,5 @@ body{overflow-wrap:break-word;}
   width: max-content;
   margin: 1rem auto;
 }
+.mc-game-voyants { justify-content: center; width: max-content; margin: 0 auto 0.9rem; }
+.mc-game-voyants .nautilus-voyant { width: 22px; height: 22px; }

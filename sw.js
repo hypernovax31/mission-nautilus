@@ -1,6 +1,6 @@
 // Service worker minimal pour PWA Mission Nautilus
 // Pages : network-first ; code et styles : cache avec revalidation en fond.
-const CACHE_NAME = 'nautilus-v487';
+const CACHE_NAME = 'nautilus-v489';
 const PRECACHE = [
   './',
   './index.html',
@@ -26,12 +26,13 @@ const PRECACHE = [
   './css/classement.css?v=9',
   './css/hublots.css?v=15',
   './css/palier1.css?v=61',
-  './css/palier2.css?v=32',
+  './css/palier2.css?v=28',
+  './css/palier2.css?v=34',
   './css/palier3.css?v=12',
   './css/photo-defi.css?v=12',
-  './css/palier4.css?v=4',
-  './css/palier5.css?v=5',
-  './css/palier6.css?v=2',
+  './css/palier4.css?v=6',
+  './css/palier5.css?v=7',
+  './css/palier6.css?v=4',
   './css/palier7.css?v=14',
   './css/admin.css?v=15',
   './anti-zoom.js?v=2',
@@ -50,9 +51,9 @@ const PRECACHE = [
   './erreur-palier.js?v=2',
   './photo-defi.js?v=10',
   './palier4-marqueurs.js?v=2',
-  './palier4-bataille.js?v=6',
-  './juste-prix.js?v=5',
-  './quiz-palier6.js?v=4',
+  './palier4-bataille.js?v=7',
+  './juste-prix.js?v=6',
+  './quiz-palier6.js?v=5',
   './labyrinthe-circulaire.js?v=17',
   './produits.json',
   './assets/produits/fnac-audio-01.svg',
