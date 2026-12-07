@@ -44,10 +44,10 @@ assert.match(page, /function afficherBlocage[\s\S]*?voyantsJeu\.style\.display =
   'les blocs de jeu et d’indice sont masqués en défaite, un seul bloc de trois voyants reste visible');
 assert.match(page, /var cause = ecranDefaite\.querySelector\('\.lost-cause'\);\s*if \(cause && cause\.parentNode\) cause\.remove\(\);/,
   'le texte de cause est retiré de l’écran de défaite du Palier 2');
-assert.match(page, /mots-croises\.js\?v=12/);
+assert.match(page, /mots-croises\.js\?v=13/);
 assert.match(page, /css\/palier2\.css\?v=34/);
-assert.match(sw, /nautilus-v496/);
-assert.match(sw, /mots-croises\.js\?v=12/);
+assert.match(sw, /nautilus-v497/);
+assert.match(sw, /mots-croises\.js\?v=13/);
 assert.match(sw, /css\/palier2\.css\?v=34/);
 console.log('✓ Sélection → indice contextuel issu du champ concret du mot, sans dévoiler la réponse.');
 console.log('✓ Indice équipe persisté, blocage personnel fixe d’1 h sans incrémenter les échecs.');

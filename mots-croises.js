@@ -115,12 +115,26 @@
     }
 
     var curseur = null;         // "r,c" courant
+    function premiereCaseDeSaisie(mot) {
+      var cases = caseDuMot(mot);
+      if (!cases.length) return null;
+      /* Une sélection de définition repart au début du mot. Si sa première
+         lettre est déjà posée/verrouillée (croisement ou frappe précédente),
+         le curseur se place juste après, puis saute seulement les cases
+         verrouillées qui ne peuvent pas recevoir de frappe. */
+      var index = (saisie[cases[0]] || verrouille[cases[0]]) ? 1 : 0;
+      for (; index < cases.length; index++) {
+        if (!verrouille[cases[index]]) return cases[index];
+      }
+      return cases[cases.length - 1];
+    }
+
     function selectionner(mot, cellCible) {
       actif = mot;
       if (!mot) { peindre(); return; }
       var cases = caseDuMot(mot);
       curseur = (cellCible && cases.indexOf(cellCible) >= 0) ? cellCible
-        : (cases.find(function (k) { return !saisie[k]; }) || cases[cases.length - 1]);
+        : (premiereCaseDeSaisie(mot) || cases[0]);
       peindre();
       if (typeof opts.onSelection === 'function') opts.onSelection(mot, !!motsJustes[mot.dir + mot.num]);
       var input = hote.querySelector('[data-k="' + curseur + '"] .mc-input');
