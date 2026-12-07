@@ -40,11 +40,13 @@ assert.match(page, /💡 Des indices peuvent être débloqués en bas de page �
 assert.doesNotMatch(page, /id="epreuveStatut"/, 'aucun encart de texte au-dessus de la grille');
 assert.match(page, /function onErreur\(n, max\)[\s\S]*?majVoyants\(n\)[\s\S]*?Le retour d'erreur du Palier 2 est uniquement visuel/,
   'les erreurs n’affichent que les voyants rouges, sans message textuel');
-assert.match(page, /function afficherBlocage[\s\S]*?mcIndiceRack[\s\S]*?indice\.hidden = true[\s\S]*?mc-defaite-voyants[\s\S]*?nautilus-voyant active/,
-  'l’encart d’indice est caché en défaite et les voyants atteints restent visibles');
+assert.match(page, /function afficherBlocage[\s\S]*?indice\.style\.display = 'none'[\s\S]*?aideIndice\.style\.display = 'none'[\s\S]*?mc-defaite-voyants[\s\S]*?nautilus-voyant active/,
+  'l’encart d’indice est retiré en défaite et les trois voyants restent visibles');
+assert.match(page, /var cause = ecranDefaite\.querySelector\('\.lost-cause'\);\s*if \(cause && cause\.parentNode\) cause\.remove\(\);/,
+  'le texte de cause est retiré de l’écran de défaite du Palier 2');
 assert.match(page, /mots-croises\.js\?v=12/);
 assert.match(page, /css\/palier2\.css\?v=34/);
-assert.match(sw, /nautilus-v490/);
+assert.match(sw, /nautilus-v491/);
 assert.match(sw, /mots-croises\.js\?v=12/);
 assert.match(sw, /css\/palier2\.css\?v=34/);
 console.log('✓ Sélection → indice contextuel issu du champ concret du mot, sans dévoiler la réponse.');

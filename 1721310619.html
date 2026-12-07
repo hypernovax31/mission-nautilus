@@ -462,9 +462,9 @@
          La défaite détruit le titre du mini-jeu : on y réaffiche donc les
          voyants atteints pour conserver le retour visuel du Palier 1. */
       var indice = $('mcIndiceRack');
-      if (indice) indice.hidden = true;
+      if (indice) { indice.hidden = true; indice.style.display = 'none'; }
       var aideIndice = document.querySelector('.mc-indice-prompt');
-      if (aideIndice) aideIndice.hidden = true;
+      if (aideIndice) { aideIndice.hidden = true; aideIndice.style.display = 'none'; }
       if (motif !== 'indice_demande' && motif !== 'sortie_jeu') {
         var ecranDefaite = host.querySelector('.lost-screen');
         if (ecranDefaite) {
@@ -475,8 +475,10 @@
           rack.innerHTML = '<span class="nautilus-voyants-lbl">ERREURS</span><div class="nautilus-voyants">'
             + '<span class="nautilus-voyant active"></span><span class="nautilus-voyant active"></span><span class="nautilus-voyant active"></span></div>';
           var cause = ecranDefaite.querySelector('.lost-cause');
-          if (cause && cause.parentNode) cause.parentNode.insertBefore(rack, cause.nextSibling);
-          else ecranDefaite.insertBefore(rack, ecranDefaite.querySelector('.lost-info-grid'));
+          if (cause && cause.parentNode) cause.remove();
+          var infos = ecranDefaite.querySelector('.lost-info-grid');
+          if (infos) ecranDefaite.insertBefore(rack, infos);
+          else ecranDefaite.appendChild(rack);
         }
       }
     }

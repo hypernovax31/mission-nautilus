@@ -12,7 +12,7 @@
 //    appelé par adminDeleteTeam / resetAllMembers / adminDeleteMember —
 //    jamais par adminMoveOrRenameMember ni resetAllProgress ; le reset
 //    « progression » efface la grille partagée (motsCroises).
-// 4. Versions : sw.js nautilus-v490, mots-croises.js?v=12, admin-button.js?v=38
+// 4. Versions : sw.js nautilus-v491, mots-croises.js?v=12, admin-button.js?v=38
 //    partout où le module est chargé.
 
 import assert from 'node:assert/strict';
@@ -250,7 +250,7 @@ console.log('✓ [Admin] purgerRecords identique dans admin-button.js et index.h
 
 /* ---------- Versions ---------- */
 const sw = fs.readFileSync('sw.js', 'utf8');
-assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v490';"), 'sw.js : CACHE_NAME nautilus-v477');
+assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v491';"), 'sw.js : CACHE_NAME nautilus-v477');
 assert.ok(sw.includes('./mots-croises.js?v=12') && !sw.includes('mots-croises.js?v=9'), 'sw.js : mots-croises.js?v=12 précaché');
 const pages = fs.readdirSync('.').filter(f => f.endsWith('.html'));
 let nb = 0;
@@ -263,6 +263,6 @@ for (const f of pages) {
 }
 assert.ok(sw.includes('./admin-button.js?v=38') && !sw.includes('admin-button.js?v=37'), 'sw.js : admin-button.js?v=38');
 assert.ok(nb >= 10, `au moins 10 pages chargent admin-button.js (${nb})`);
-console.log(`✓ [Versions] nautilus-v490, mots-croises.js?v=12, admin-button.js?v=38 sur ${nb} pages + sw.js.`);
+console.log(`✓ [Versions] nautilus-v491, mots-croises.js?v=12, admin-button.js?v=38 sur ${nb} pages + sw.js.`);
 
 console.log('\n=== TOUS LES TESTS PASSENT ===');
