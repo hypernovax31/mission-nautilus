@@ -19,6 +19,6 @@ assert.match(source, /var bas = haut \+ \(vv \? vv\.height : window\.innerHeight
   'la hauteur visible est calculée au-dessus du clavier iPhone');
 assert.match(source, /iOS n'ouvre le clavier[\s\S]*?if \(input\) input\.focus\(\)/,
   'le focus iOS est synchrone avant callback et défilement');
-assert.match(page, /mots-croises\.js\?v=19/);
-assert.match(sw, /mots-croises\.js\?v=19/);
+assert.match(page, /mots-croises\.js\?v=20/);
+assert.match(sw, /mots-croises\.js\?v=20/);
 console.log('✓ Palier 2 : sélection au début de chaque mot, ou après sa première lettre déjà saisie.');

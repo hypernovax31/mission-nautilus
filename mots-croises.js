@@ -353,20 +353,11 @@
             else if (e.key === 'ArrowDown' && actif && actif.dir === 'v') { e.preventDefault(); aller(1); }
             else if (e.key === 'ArrowUp' && actif && actif.dir === 'v') { e.preventDefault(); aller(-1); }
           });
-          var selectionAuPointer = false;
-          function choisirMotTouche() {
+          dd.addEventListener('click', function () {
             if (fini) return;
             var pref = (actif && curseur === kk) ? (actif.dir === 'h' ? 'v' : 'h') : (actif ? actif.dir : null);
             var m = motSurCase(kk, pref) || motSurCase(kk, null);
             if (m) selectionner(m);
-          }
-          dd.addEventListener('pointerdown', function () {
-            selectionAuPointer = true;
-            choisirMotTouche();
-          });
-          dd.addEventListener('click', function () {
-            if (selectionAuPointer) { selectionAuPointer = false; return; }
-            choisirMotTouche();
           });
         })(k, d, input);
         d.appendChild(input);
@@ -403,17 +394,11 @@
         b.innerHTML = '<span class="mc-def-numtxt">' + m.num + '.</span>'
           + '<span class="mc-def-txt">' + m.definition + '</span>'
           + '<span class="mc-def-check" aria-hidden="true">✔</span>';
-        var selectionAuPointer = false;
-        /* iOS requiert que focus() se produise directement pendant le geste
-           tactile ; pointerdown est plus fiable que le click synthétisé. */
-        b.addEventListener('pointerdown', function () {
-          if (fini) return;
-          selectionAuPointer = true;
-          selectionner(m);
-        });
         b.addEventListener('click', function () {
           if (fini) return;
-          if (selectionAuPointer) { selectionAuPointer = false; return; }
+          /* Le click suit le focus natif du bouton : placer alors le focus
+             sur l’input évite que le focus par défaut du bouton ne le vole
+             (cas iOS Safari, contrairement au pointerdown). */
           selectionner(m);
         });
         groupe.appendChild(b);

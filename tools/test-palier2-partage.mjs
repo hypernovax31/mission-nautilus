@@ -12,7 +12,7 @@
 //    appelé par adminDeleteTeam / resetAllMembers / adminDeleteMember —
 //    jamais par adminMoveOrRenameMember ni resetAllProgress ; le reset
 //    « progression » efface la grille partagée (motsCroises).
-// 4. Versions : sw.js nautilus-v503, mots-croises.js?v=19, admin-button.js?v=38
+// 4. Versions : sw.js nautilus-v504, mots-croises.js?v=20, admin-button.js?v=38
 //    partout où le module est chargé.
 
 import assert from 'node:assert/strict';
@@ -197,7 +197,7 @@ const MOTS = [
 /* ---------- Page Palier 2 ---------- */
 const page = fs.readFileSync('1721310619.html', 'utf8');
 const sansCommentaires = page.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-assert.ok(/mots-croises\.js\?v=19/.test(page), 'la page charge mots-croises.js?v=19');
+assert.ok(/mots-croises\.js\?v=20/.test(page), 'la page charge mots-croises.js?v=20');
 assert.ok(/function lireGrilleEquipe\(/.test(page) && /function ecrireGrilleEquipe\(/.test(page), 'lireGrilleEquipe / ecrireGrilleEquipe existent');
 assert.ok(/\.motsCroises\b/.test(sansCommentaires), 'l\'état partagé vit dans le champ motsCroises du document équipe (règles Firestore : pas de nouvelle sous-collection)');
 assert.ok(!/motsCroises['"]?,\s*['"]current/.test(sansCommentaires), 'pas de sous-collection motsCroises/current (refusée par firestore.rules)');
@@ -250,8 +250,8 @@ console.log('✓ [Admin] purgerRecords identique dans admin-button.js et index.h
 
 /* ---------- Versions ---------- */
 const sw = fs.readFileSync('sw.js', 'utf8');
-assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v503';"), 'sw.js : CACHE_NAME nautilus-v477');
-assert.ok(sw.includes('./mots-croises.js?v=19') && !sw.includes('mots-croises.js?v=9'), 'sw.js : mots-croises.js?v=19 précaché');
+assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v504';"), 'sw.js : CACHE_NAME nautilus-v477');
+assert.ok(sw.includes('./mots-croises.js?v=20') && !sw.includes('mots-croises.js?v=9'), 'sw.js : mots-croises.js?v=20 précaché');
 const pages = fs.readdirSync('.').filter(f => f.endsWith('.html'));
 let nb = 0;
 for (const f of pages) {
@@ -263,6 +263,6 @@ for (const f of pages) {
 }
 assert.ok(sw.includes('./admin-button.js?v=38') && !sw.includes('admin-button.js?v=37'), 'sw.js : admin-button.js?v=38');
 assert.ok(nb >= 10, `au moins 10 pages chargent admin-button.js (${nb})`);
-console.log(`✓ [Versions] nautilus-v503, mots-croises.js?v=19, admin-button.js?v=38 sur ${nb} pages + sw.js.`);
+console.log(`✓ [Versions] nautilus-v504, mots-croises.js?v=20, admin-button.js?v=38 sur ${nb} pages + sw.js.`);
 
 console.log('\n=== TOUS LES TESTS PASSENT ===');
