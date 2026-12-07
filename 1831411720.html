@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="css/palier1.css?v=61">
   <link rel="stylesheet" href="css/palier2.css?v=28">
   <link rel="stylesheet" href="css/palier3.css?v=12">
-  <link rel="stylesheet" href="css/photo-defi.css?v=12">
+  <link rel="stylesheet" href="css/photo-defi.css?v=13">
   <link rel="stylesheet" href="css/admin.css?v=15">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
@@ -166,7 +166,7 @@
 <script src="equipage-actif.js?v=12"></script>
 <script>if (window.EquipageActif) window.EquipageActif.init();</script>
 <script src="erreur-palier.js?v=1"></script>
-<script src="photo-defi.js?v=10"></script>
+<script src="photo-defi.js?v=11"></script>
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
 
@@ -478,7 +478,6 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
 
     t0Partie = Date.now();
     partieEnCours = true;
-    statut('📸 <b>Viseur optique activé.</b> 4 minutes chrono pour capturer vos 5 artefnacts en rayon Fnac !', 'info');
 
     var equipageCode = (ident && ident.teamCode) || localStorage.getItem('nautilusCurrentTeam') || 'NEMO';
 

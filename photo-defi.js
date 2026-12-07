@@ -1308,6 +1308,10 @@
       + '    </div>'
       + '    <div class="photo-flash-fx" id="photoFlashFx"></div>'
       + '  </div>'
+      + '  <div class="photo-feedback-panel" aria-live="polite">'
+      + '    <div class="photo-feedback-kicker">CONSEIL DE CADRAGE EN DIRECT</div>'
+      + '    <div class="photo-feedback" id="photoFeedback" role="status">Cadrez l’artefnact au centre du collimateur et appuyez sur Capturer.</div>'
+      + '  </div>'
 
       + '  <div class="photo-controls">'
       + '    <div class="photo-tools-bar">'
@@ -1321,13 +1325,10 @@
       + '    </button>'
       + '  </div>'
 
-      + '  <div class="photo-feedback" id="photoFeedback" role="status">Cadrez l’artefnact au centre du collimateur et appuyez sur Capturer.</div>'
-
       + '  <div class="photo-emergency-sec">'
       + '    <button type="button" class="photo-btn-emergency" id="btnUrgence">'
       + '      🔄 Changement de cible'
       + '    </button>'
-      + '    <div class="photo-emergency-warning" id="urgenceWarn">Usage unique : change la cible en cours (se transforme ensuite en bouton d’Abandon).</div>'
       + '  </div>'
       + '</div>';
 
@@ -1347,7 +1348,6 @@
     var btnMacro = host.querySelector('#btnMacro');
     var btnTorche = host.querySelector('#btnTorche');
     var btnUrgence = host.querySelector('#btnUrgence');
-    var urgenceWarnEl = host.querySelector('#urgenceWarn');
 
     function majDefiAffiche() {
       var d = serieDefis[indexDefi];
@@ -1782,9 +1782,6 @@
         // Transformation immédiate en bouton "Abandon"
         btnUrgence.className = 'photo-btn-emergency is-abandon';
         btnUrgence.textContent = '🚨 Abandon';
-        urgenceWarnEl.innerHTML = '⚠️ <b>Changement épuisé.</b> Tout appui sur ce bouton déclenche l’<b>Abandon immédiat et la remontée en surface</b> !';
-        urgenceWarnEl.className = 'photo-emergency-warning is-urgent';
-
         feedbackEl.innerHTML = '🔄 <b>Cible permutée !</b> Nouveau défi assigné. ⚠️ <b>Attention : plus aucun changement possible. Le bouton est désormais « Abandon ».</b>';
         feedbackEl.className = 'photo-feedback is-warning';
         playBeep('warn');

@@ -37,15 +37,23 @@ assert.match(source, /aspectRatio:\s*\{\s*ideal:\s*16\s*\/\s*9\s*\}/);
 assert.match(source, /conseilInterval\s*=\s*setInterval\(actualiserConseilCadrage,\s*1100\)/);
 assert.match(source, /defi\.analyser\(image\.data,\s*640,\s*360/);
 assert.match(source, /À corriger —/);
+assert.doesNotMatch(page, /Viseur optique activé\. 4 minutes chrono/,
+  'aucun bandeau redondant au démarrage du mini-jeu');
+assert.doesNotMatch(source, /Usage unique : change la cible en cours/,
+  'le texte explicatif fixe du changement de cible a disparu');
+assert.ok(source.indexOf('photo-feedback-panel') < source.indexOf('photo-controls'),
+  'le guidage en direct est placé entre le viseur et les commandes');
+assert.match(css, /\.photo-feedback-panel[\s\S]*?\.photo-feedback-kicker[\s\S]*?font-size: 16px/,
+  'le guidage en direct dispose d’un encart contrasté et lisible');
 assert.match(page, /if \(apercuAdminAutorise\(\)\) \{[\s\S]*?banniereModeTest\(\);[\s\S]*?afficherVueBriefing\(false\);/,
   'l’aperçu admin du Palier 3 ouvre le briefing avant le mini-jeu');
 assert.doesNotMatch(page, /if \(\/\[\?&\]apercu=jeu\\b\/.test\(location\.search\)\) \{\s*lancer\(\);/,
   'apercu=jeu ne contourne pas le briefing lors du test administrateur');
-assert.match(page, /photo-defi\.js\?v=10/);
-assert.match(page, /css\/photo-defi\.css\?v=12/);
-assert.match(sw, /nautilus-v493/);
-assert.match(sw, /photo-defi\.js\?v=10/);
-assert.match(sw, /css\/photo-defi\.css\?v=12/);
+assert.match(page, /photo-defi\.js\?v=11/);
+assert.match(page, /css\/photo-defi\.css\?v=13/);
+assert.match(sw, /nautilus-v494/);
+assert.match(sw, /photo-defi\.js\?v=11/);
+assert.match(sw, /css\/photo-defi\.css\?v=13/);
 console.log('✓ [Retours en direct] L’analyseur de la cible active fournit régulièrement le diagnostic utile sous le viseur.');
-console.log('✓ [Versions] photo-defi.js?v=10, photo-defi.css?v=12, nautilus-v493.');
+console.log('✓ [Versions] photo-defi.js?v=11, photo-defi.css?v=13, nautilus-v494.');
 console.log('\n=== TOUS LES TESTS PASSENT ===');
