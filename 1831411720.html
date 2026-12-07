@@ -575,11 +575,11 @@ const ZONE_RECHERCHE_HINT = "Rayon Fnac";
     };
     banniereModeTest();
     setTimeout(banniereModeTest, 150);
-    if (/[?&]apercu=jeu\b/.test(location.search)) {
-      lancer();
-    } else {
-      afficherVueBriefing(false);
-    }
+    /* L’aperçu lancé depuis l’administration doit suivre le parcours
+       normal : montrer le briefing et laisser son bouton démarrer l’épreuve.
+       Le mode concepteur ne saute donc jamais cette étape, même si le lien
+       contient apercu=jeu. */
+    afficherVueBriefing(false);
   } else if (window.NautilusSas.sasForceFerme && window.NautilusSas.sasForceFerme()) {
     afficherVueScellee();
   } else if (window.NautilusSas.scanDemande && window.NautilusSas.scanDemande()) {
