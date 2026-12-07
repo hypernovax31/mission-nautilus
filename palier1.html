@@ -2876,6 +2876,24 @@ window.Nautilus = {
     state.session = null;
 
     renderGameArea();
+    if (state.isTest) {
+      /* En mode test, le blocage réel est volontairement neutralisé. On
+         affiche néanmoins l’écran de remontée pour tester le parcours :
+         cette échéance d’une heure n’existe que dans cet objet de rendu
+         temporaire et n’est jamais enregistrée dans l’équipe. */
+      const jusquaVisuel = new Date(Date.now() + HINT_LOCK_HOURS * 3600 * 1000).toISOString();
+      const testLocksVisuels = { ...(state.team.matelotLocks || {}) };
+      testLocksVisuels[state.me.memberKey] = {
+        ...(testLocksVisuels[state.me.memberKey] || {}),
+        name: state.me.name,
+        lockedUntil: jusquaVisuel,
+        lastLockHours: HINT_LOCK_HOURS,
+        reason: 'indice_demande'
+      };
+      const equipeVisuelleSeulement = { ...state.team, matelotLocks: testLocksVisuels };
+      const gameBody = $('gameBody');
+      if (gameBody) gameBody.innerHTML = renderMatelotLockScreen(equipeVisuelleSeulement, state.me);
+    }
   }
 
   /* Blocage de 1 h lie a la demande d'indice. Volontairement distinct de
