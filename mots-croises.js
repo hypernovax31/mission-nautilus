@@ -395,10 +395,19 @@
         b.innerHTML = '<span class="mc-def-numtxt">' + m.num + '.</span>'
           + '<span class="mc-def-txt">' + m.definition + '</span>'
           + '<span class="mc-def-check" aria-hidden="true">✔</span>';
-        /* Garder le traitement sur click, événement d'activation utilisateur
-           reconnu par iOS pour autoriser l'ouverture du clavier via focus(). */
-        b.addEventListener('click', function () {
+        var traiteAuTouch = false;
+        /* Sur iOS, touchend est le point fiable pour ouvrir le clavier par
+           focus programmatique. Annuler le clic synthétique évite ensuite
+           que le bouton ne reprenne le focus à l’input. */
+        b.addEventListener('touchend', function (e) {
           if (fini) return;
+          e.preventDefault();
+          traiteAuTouch = true;
+          selectionner(m);
+          setTimeout(function () { traiteAuTouch = false; }, 500);
+        }, { passive: false });
+        b.addEventListener('click', function () {
+          if (fini || traiteAuTouch) return;
           selectionner(m);
         });
         groupe.appendChild(b);
