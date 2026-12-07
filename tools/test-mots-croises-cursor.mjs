@@ -19,8 +19,10 @@ assert.match(source, /var bas = haut \+ \(vv \? vv\.height : window\.innerHeight
   'la hauteur visible est calculée au-dessus du clavier iPhone');
 assert.match(source, /iOS n'ouvre le clavier[\s\S]*?if \(input\) input\.focus\(\)/,
   'le focus iOS est synchrone avant callback et défilement');
-assert.match(source, /b\.tabIndex = -1[\s\S]*?b\.addEventListener\('pointerdown', function \(e\) \{ e\.preventDefault\(\); \}\)/,
-  'le bouton ne vole pas le focus de l’input sur les clics tactiles successifs');
-assert.match(page, /mots-croises\.js\?v=21/);
-assert.match(sw, /mots-croises\.js\?v=21/);
+assert.match(source, /b\.tabIndex = -1[\s\S]*?b\.addEventListener\('click', function \(\)[\s\S]*?selectionner\(m\)/,
+  'la sélection de définition est traitée dans le clic utilisateur pour ouvrir le clavier iOS');
+assert.doesNotMatch(source, /pointerdown.*preventDefault/,
+  'aucune annulation du pointerdown ne bloque l’activation tactile/clic');
+assert.match(page, /mots-croises\.js\?v=22/);
+assert.match(sw, /mots-croises\.js\?v=22/);
 console.log('✓ Palier 2 : sélection au début de chaque mot, ou après sa première lettre déjà saisie.');

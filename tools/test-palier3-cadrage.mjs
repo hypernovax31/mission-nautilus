@@ -51,9 +51,9 @@ assert.doesNotMatch(page, /if \(\/\[\?&\]apercu=jeu\\b\/.test\(location\.search\
   'apercu=jeu ne contourne pas le briefing lors du test administrateur');
 assert.match(page, /photo-defi\.js\?v=11/);
 assert.match(page, /css\/photo-defi\.css\?v=13/);
-assert.match(sw, /nautilus-v505/);
+assert.match(sw, /nautilus-v506/);
 assert.match(sw, /photo-defi\.js\?v=11/);
 assert.match(sw, /css\/photo-defi\.css\?v=13/);
 console.log('✓ [Retours en direct] L’analyseur de la cible active fournit régulièrement le diagnostic utile sous le viseur.');
-console.log('✓ [Versions] photo-defi.js?v=11, photo-defi.css?v=13, nautilus-v505.');
+console.log('✓ [Versions] photo-defi.js?v=11, photo-defi.css?v=13, nautilus-v506.');
 console.log('\n=== TOUS LES TESTS PASSENT ===');

@@ -395,9 +395,8 @@
         b.innerHTML = '<span class="mc-def-numtxt">' + m.num + '.</span>'
           + '<span class="mc-def-txt">' + m.definition + '</span>'
           + '<span class="mc-def-check" aria-hidden="true">✔</span>';
-        /* Empêcher le bouton de définition de capter le focus au toucher :
-           il le reprendrait à l’input pendant la séquence tactile iOS. */
-        b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+        /* Garder le traitement sur click, événement d'activation utilisateur
+           reconnu par iOS pour autoriser l'ouverture du clavier via focus(). */
         b.addEventListener('click', function () {
           if (fini) return;
           selectionner(m);
