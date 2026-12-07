@@ -46,7 +46,7 @@ assert.match(page, /var cause = ecranDefaite\.querySelector\('\.lost-cause'\);\s
   'le texte de cause est retiré de l’écran de défaite du Palier 2');
 assert.match(page, /mots-croises\.js\?v=12/);
 assert.match(page, /css\/palier2\.css\?v=34/);
-assert.match(sw, /nautilus-v495/);
+assert.match(sw, /nautilus-v496/);
 assert.match(sw, /mots-croises\.js\?v=12/);
 assert.match(sw, /css\/palier2\.css\?v=34/);
 console.log('✓ Sélection → indice contextuel issu du champ concret du mot, sans dévoiler la réponse.');

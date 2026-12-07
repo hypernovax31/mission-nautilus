@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
   <link rel="stylesheet" href="css/palier2.css?v=28">
-  <link rel="stylesheet" href="css/palier6.css?v=4">
+  <link rel="stylesheet" href="css/palier6.css?v=5">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
   <script>
@@ -163,7 +163,7 @@
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
 <script src="erreur-palier.js?v=1"></script>
-<script src="quiz-palier6.js?v=5"></script>
+<script src="quiz-palier6.js?v=6"></script>
 
 <script>
 const LIEU_DESCRIPTION = "Rayon Photo & Drone";
@@ -199,6 +199,30 @@ const ZONE_RECHERCHE_HINT = "Rayon Papeterie & Beaux-Arts";
 
   function enModeTest() {
     try { return (localStorage.getItem('nautilusMatelotCode') || '') === 'ZZZZ-0000'; } catch (e) { return false; }
+  }
+  async function chargerAidesQuizEquipe(teamCode, ident) {
+    if (!teamCode || !ident || enModeTest() || apercuAdminAutorise() || ident.isTest) return {};
+    try {
+      var x = await window.NautilusBlocages.db();
+      var snap = await x.fs.getDoc(x.fs.doc(x.db, 'teams', teamCode));
+      var aides = snap.exists() ? (snap.data() || {}).quizPalier6Aides : null;
+      return aides && typeof aides === 'object' ? aides : {};
+    } catch (e) {
+      journal('⚠️ État des aides de l’équipage indisponible : elles restent utilisables pour cette partie.', 'warning');
+      return {};
+    }
+  }
+  async function enregistrerAideQuizEquipe(teamCode, ident, aide) {
+    if (!teamCode || !ident || enModeTest() || apercuAdminAutorise() || ident.isTest) return;
+    try {
+      var x = await window.NautilusBlocages.db();
+      var membre = ident && ident.memberKey ? ident.memberKey : '';
+      var patch = {};
+      patch['quizPalier6Aides.' + aide] = { used: true, by: membre, at: new Date().toISOString() };
+      await x.fs.updateDoc(x.fs.doc(x.db, 'teams', teamCode), patch);
+    } catch (e) {
+      journal('⚠️ Cette aide n’a pas pu être synchronisée avec l’équipage.', 'warning');
+    }
   }
   function blocageAnonymeJusqua() {
     try { return Number(localStorage.getItem(CLE_BLOCAGE_ANONYME) || 0); } catch (e) { return 0; }
@@ -479,9 +503,12 @@ const ZONE_RECHERCHE_HINT = "Rayon Papeterie & Beaux-Arts";
     statut('🌊 <b>Grand Quiz des Abysses en cours :</b> 10 secondes par question. Objectif : au moins 8 réponses exactes sur 10. 3 erreurs = défaite.', 'info');
 
     var equipageCode = (ident && ident.teamCode) || localStorage.getItem('nautilusCurrentTeam') || 'NEMO';
+    var aidesEquipe = await chargerAidesQuizEquipe(equipageCode, ident);
 
     moteurQuiz = window.NautilusQuiz.init($('quizHost'), {
       equipe: equipageCode,
+      aidesPartagees: aidesEquipe,
+      onAideUtilisee: function (aide) { return enregistrerAideQuizEquipe(equipageCode, ident, aide); },
       onVictoire: function (res) {
         partieEnCours = false;
         onVictoire(res);

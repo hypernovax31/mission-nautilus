@@ -194,8 +194,8 @@
       <div id="mcHost" class="game-stage"></div>
       <section class="nautilus-hints-rack mc-indice-rack" id="mcIndiceRack" aria-live="polite">
         <div class="nautilus-hints-head">
-          <div class="nautilus-hints-title">🧭 INDICE DE L’ÉQUIPAGE</div>
-          <p class="nautilus-hints-note" id="mcIndiceNote">Sélectionne une définition dans la grille pour demander un indice. Il sera partagé avec l’équipage ; le demander entraîne une remontée personnelle d’une heure.</p>
+          <div class="nautilus-hints-title">🧭 INDICES DE L’ÉQUIPAGE</div>
+          <p class="nautilus-hints-note" id="mcIndiceNote">Sélectionne une définition pour afficher l’indice de ce mot. Chaque indice débloqué reste acquis et visible pour les futurs matelots de la même équipe ; sa demande entraîne une remontée personnelle d’une heure.</p>
         </div>
         <div class="mc-indice-contenu" id="mcIndiceContenu">Choisis d’abord un mot horizontal ou vertical.</div>
         <div class="nautilus-hints-action">
@@ -621,7 +621,7 @@
     if (!note || !contenu || !bouton) return;
     _motIndiceSelectionne = mot || null;
     if (!mot) {
-      note.textContent = 'Sélectionne une définition dans la grille pour demander un indice. Il sera partagé avec l’équipage ; le demander entraîne une remontée personnelle d’une heure.';
+      note.textContent = 'Sélectionne une définition pour afficher l’indice de ce mot. Chaque indice débloqué reste acquis et visible pour les futurs matelots de la même équipe ; sa demande entraîne une remontée personnelle d’une heure.';
       contenu.textContent = 'Choisis d’abord un mot horizontal ou vertical.';
       bouton.disabled = true;
       bouton.textContent = '🆘 Demander un indice (1 h)';

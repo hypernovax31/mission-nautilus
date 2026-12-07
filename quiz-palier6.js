@@ -536,12 +536,23 @@
     var fini = false;
     var t0 = Date.now();
 
-    // État des 3 jokers (1 de chaque)
+    // Les trois aides sont partagées au niveau de l'équipage : une aide
+    // consommée reste marquée comme acquise pour les futurs matelots.
+    var aidesPartagees = opts.aidesPartagees || {};
+    function aideDejaUtilisee(id) {
+      var valeur = aidesPartagees[id];
+      return valeur === true || !!(valeur && typeof valeur === 'object' && valeur.used);
+    }
     var jokers = {
-      cinquante: true, // 50/50
-      temps: true,      // +10s
-      passe: true       // Sauter la question
+      cinquante: !aideDejaUtilisee('cinquante'),
+      temps: !aideDejaUtilisee('temps'),
+      passe: !aideDejaUtilisee('passe')
     };
+    var onAideUtilisee = opts.onAideUtilisee || function () {};
+    function marquerAideUtilisee(id) {
+      aidesPartagees[id] = { used: true, at: new Date().toISOString() };
+      try { Promise.resolve(onAideUtilisee(id)).catch(function () {}); } catch (_) {}
+    }
 
     var timerId = null;
     var tempsRestant = DUREE_QUESTION_SEC;
@@ -592,7 +603,8 @@
 
       + '  <!-- 5. Rack des 3 Indices (1 de chaque) -->'
       + '  <div class="nautilus-hints-rack qz-indices-box">'
-      + '    <div class="nautilus-hints-title qz-indices-title">💡 AIDES DE BORD (1 DE CHAQUE PAR PLONGÉE) :</div>'
+      + '    <div class="nautilus-hints-title qz-indices-title">🧭 AIDES DE L’ÉQUIPAGE</div>'
+      + '    <p class="qz-indices-note">Les aides utilisées sont conservées pour les prochains matelots de cette équipe.</p>'
       + '    <div class="nautilus-hints-row qz-indices-row">'
       + '      <button type="button" class="nautilus-hint-btn qz-btn-joker" id="qzJoker50" title="Retire deux réponses fausses">'
       + '        <span class="qz-joker-ico">✂️</span>'
@@ -645,17 +657,17 @@
       if (joker50Btn) {
         joker50Btn.disabled = !jokers.cinquante || desactive;
         joker50Btn.classList.toggle('is-used', !jokers.cinquante);
-        if (joker50Sub) joker50Sub.textContent = jokers.cinquante ? '1 disponible' : '✓ Utilisé';
+        if (joker50Sub) joker50Sub.textContent = jokers.cinquante ? 'Disponible' : '✓ Acquis par l’équipe';
       }
       if (jokerTimeBtn) {
         jokerTimeBtn.disabled = !jokers.temps || desactive;
         jokerTimeBtn.classList.toggle('is-used', !jokers.temps);
-        if (jokerTimeSub) jokerTimeSub.textContent = jokers.temps ? '1 disponible' : '✓ Utilisé';
+        if (jokerTimeSub) jokerTimeSub.textContent = jokers.temps ? 'Disponible' : '✓ Acquis par l’équipe';
       }
       if (jokerPassBtn) {
         jokerPassBtn.disabled = !jokers.passe || desactive || questionsReserve.length === 0;
         jokerPassBtn.classList.toggle('is-used', !jokers.passe);
-        if (jokerPassSub) jokerPassSub.textContent = jokers.passe ? '1 disponible' : '✓ Utilisé';
+        if (jokerPassSub) jokerPassSub.textContent = jokers.passe ? 'Disponible' : '✓ Acquis par l’équipe';
       }
     }
 
@@ -922,6 +934,7 @@
       joker50Btn.addEventListener('click', function () {
         if (!jokers.cinquante || reponseVerrouillee || fini || enCoursDeFrappe) return;
         jokers.cinquante = false;
+        marquerAideUtilisee('cinquante');
         jouerSon('joker');
         majJokersUI();
 
@@ -947,6 +960,7 @@
       jokerTimeBtn.addEventListener('click', function () {
         if (!jokers.temps || reponseVerrouillee || fini || enCoursDeFrappe) return;
         jokers.temps = false;
+        marquerAideUtilisee('temps');
         jouerSon('joker');
         majJokersUI();
 
@@ -960,6 +974,7 @@
       jokerPassBtn.addEventListener('click', function () {
         if (!jokers.passe || reponseVerrouillee || fini || enCoursDeFrappe || questionsReserve.length === 0) return;
         jokers.passe = false;
+        marquerAideUtilisee('passe');
         jouerSon('joker');
         majJokersUI();
         stopTimer();

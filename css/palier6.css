@@ -402,3 +402,30 @@ main { max-width: 920px; margin: 0 auto; }
 .qz-voyants { justify-content: space-between; width: min(100%, 360px); margin: 0.75rem auto; padding: 8px 14px; gap: 10px; }
 .qz-voyants .qz-voyant { width: 22px; height: 22px; background: rgba(255,255,255,.08); border: 1.5px solid rgba(142,231,255,.3); }
 .qz-voyants .qz-voyant.active { background: radial-gradient(circle at 35% 35%, #ff8585 0%, #ff1a1a 60%, #990000 100%); border-color: #ff9999; box-shadow: 0 0 14px rgba(255,40,40,.95), inset 0 0 4px rgba(255,255,255,.8); }
+
+/* Bloc d'aides d'équipage : style commun aux indices du Palier 1. */
+.qz-indices-box {
+  padding: 16px;
+  gap: 10px;
+  border: 1px solid rgba(142, 231, 255, .36);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(5, 23, 39, .97), rgba(8, 35, 52, .92));
+  box-shadow: inset 0 1px rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.24);
+}
+.qz-indices-title { font-size: 15px; letter-spacing: .09em; }
+.qz-indices-note {
+  margin: 0;
+  color: #b9d5e2;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.qz-indices-row { flex-direction: column; gap: 8px; }
+.qz-btn-joker {
+  flex-basis: auto;
+  width: 100%;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+.qz-joker-sub { color: #8ee7ff; font-size: 11px; }
+.qz-btn-joker.is-used .qz-joker-sub { color: #ffd36c; }
