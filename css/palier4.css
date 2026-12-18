@@ -8,23 +8,21 @@ main { max-width: 900px; margin: 0 auto; }
 /* En-tête Palier 4 : deux colonnes équilibrées, deux éléments chacune.
    Le retour et le palier sont à gauche ; équipage et sonar à droite. */
 .topbar {
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
   align-items: center;
-  gap: 12px 24px;
+  gap: 12px clamp(14px, 2.4vw, 36px);
+  width: 100%;
   padding: 14px clamp(16px, 4.2vw, 56px);
 }
-.topbar-left {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-width: 0;
-}
+.topbar-left, .topbar-info { display: contents; }
 .topbar-back {
+  grid-column: 1;
+  grid-row: 1;
   box-sizing: border-box;
-  width: min(100%, 390px);
+  width: max-content;
+  max-width: 100%;
   min-height: 52px;
   padding: 10px 18px;
   border-radius: 18px;
@@ -33,27 +31,34 @@ main { max-width: 900px; margin: 0 auto; }
   text-align: center;
 }
 .topbar-title {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
   text-align: center;
   font-size: clamp(24px, 3.5vw, 38px);
 }
-.topbar-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
+.topbar-crew {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
   min-width: 0;
-  text-align: center;
+  text-align: right;
   font-size: clamp(16px, 2vw, 22px);
 }
-.topbar-sonar-slot { display: flex; justify-content: center; width: 100%; }
+.topbar-sonar-slot {
+  grid-column: 4;
+  grid-row: 1;
+  display: flex;
+  justify-content: flex-end;
+  width: max-content;
+}
 .topbar-sonar-slot .nx-sonar-toggle {
   max-width: 100%;
   min-height: 52px;
   padding: 10px 18px;
   font-size: clamp(13px, 1.6vw, 17px);
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   /* Première rangée : les deux boutons. Deuxième rangée : Palier et
      équipage côte à côte, chacun centré dans sa colonne. */
   .topbar {

@@ -22,7 +22,7 @@ assert.match(page, /var equipageCode = isTest \? 'TEST' : ident\.teamCode;/,
 assert.doesNotMatch(page, /localStorage\.getItem\('nautilusCurrentTeam'\)\s*\|\|\s*'NEMO'/,
   'pas de repli d’équipe périmé');
 assert.match(page, /palier4-bataille\.js\?v=9/);
-assert.match(sw, /nautilus-v511/);
+assert.match(sw, /nautilus-v512/);
 assert.match(sw, /palier4-bataille\.js\?v=9/);
 assert.match(engine, /var MAX_ECHECS_MATELOT = 5/);
 assert.match(engine, /btVoyant5/);
@@ -31,10 +31,14 @@ assert.match(page, /chaque avancée est enregistrée pour l’équipage/);
 assert.doesNotMatch(page, /Quitter le duel en cours = abandon|Relais d’équipe synchronisé/);
 assert.match(page, /class="topbar-sonar-slot" data-sonar-slot/);
 const p4css = fs.readFileSync('css/palier4.css', 'utf8');
-assert.match(p4css, /\.topbar \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
-assert.match(p4css, /@media \(max-width: 600px\) \{[\s\S]*?\.topbar-left, \.topbar-info \{ display: contents; \}[\s\S]*?\.topbar-back \{ grid-column: 1; grid-row: 1[\s\S]*?\.topbar-sonar-slot \{ grid-column: 2; grid-row: 1[\s\S]*?\.topbar-title \{ grid-column: 1; grid-row: 2[\s\S]*?\.topbar-crew \{ grid-column: 2; grid-row: 2/);
-assert.match(page, /css\/palier4\.css\?v=9/);
-assert.match(sw, /css\/palier4\.css\?v=9/);
+assert.match(p4css, /\.topbar \{[\s\S]*?grid-template-columns: max-content max-content minmax\(0, 1fr\) max-content/);
+assert.match(p4css, /\.topbar-back \{[\s\S]*?grid-column: 1/);
+assert.match(p4css, /\.topbar-title \{[\s\S]*?grid-column: 2/);
+assert.match(p4css, /\.topbar-crew \{[\s\S]*?grid-column: 3/);
+assert.match(p4css, /\.topbar-sonar-slot \{[\s\S]*?grid-column: 4/);
+assert.match(p4css, /@media \(max-width: 760px\) \{[\s\S]*?\.topbar-left, \.topbar-info \{ display: contents; \}[\s\S]*?\.topbar-back \{ grid-column: 1; grid-row: 1[\s\S]*?\.topbar-sonar-slot \{ grid-column: 2; grid-row: 1[\s\S]*?\.topbar-title \{ grid-column: 1; grid-row: 2[\s\S]*?\.topbar-crew \{ grid-column: 2; grid-row: 2/);
+assert.match(page, /css\/palier4\.css\?v=10/);
+assert.match(sw, /css\/palier4\.css\?v=10/);
 console.log('✓ Pas de repli silencieux NEMO ; aucune partie ne démarre sans équipe confirmée.');
 console.log('✓ Progression locale et Firestore confinés au code équipe confirmé.');
 const local = new Map([['nautilusP4Partie:NEMO', JSON.stringify({ tirs: ['A1'] })]]);
@@ -68,5 +72,5 @@ assert.equal(writes.length, 1, 'les appels suivants ne réinitialisent plus la p
 await sandbox.window.NautilusBataille.preparerProgressionEquipe('ARONNAX');
 assert.equal(writes.length, 1, 'les autres équipages ne sont jamais purgés');
 console.log('✓ Migration NEMO : purge locale + Firestore unique, marquée, sans toucher aux autres équipages.');
-console.log('✓ Versions palier4-bataille.js?v=6, nautilus-v511.');
+console.log('✓ Versions palier4-bataille.js?v=6, nautilus-v512.');
 console.log('\n=== TOUS LES TESTS PASSENT ===');
