@@ -3676,3 +3676,40 @@ body.page-hidden .o2-fill::after {
 }
 
 
+
+/* Plaque finale : typographie stable sur PC/paysage, contenue dans le métal. */
+#bottomAlertMessage .abyss-warning {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: clamp(18px, 2.2vw, 30px) clamp(18px, 3.4vw, 44px) !important;
+}
+#bottomAlertMessage .abyss-top {
+  font-size: clamp(14px, 1.35vw, 17px);
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+#bottomAlertMessage.card h2 {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 !important;
+  margin: 0 0 clamp(10px, 1.4vw, 18px) !important;
+  font-size: clamp(23px, 3.1vw, 44px) !important;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-wrap: balance;
+}
+#bottomAlertMessage .abyss-bottom {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1040px;
+  padding-inline: clamp(4px, 1vw, 14px);
+  margin-inline: auto;
+  font-size: clamp(15px, 1.55vw, 20px) !important;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-wrap: pretty;
+}

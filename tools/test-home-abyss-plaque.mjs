@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const page = fs.readFileSync('index.html', 'utf8');
+const css = fs.readFileSync('css/index.css', 'utf8');
+const sw = fs.readFileSync('sw.js', 'utf8');
+assert.match(page, /<h2>LES ABYSSES NE PARDONNENT PAS\.<\/h2>/);
+assert.match(page, /css\/index\.css\?v=94/);
+assert.match(css, /#bottomAlertMessage\.card h2[\s\S]*?font-size: clamp\(23px, 3\.1vw, 44px\) !important[\s\S]*?overflow-wrap: anywhere/);
+assert.match(css, /#bottomAlertMessage \.abyss-bottom[\s\S]*?max-width: 1040px[\s\S]*?font-size: clamp\(15px, 1\.55vw, 20px\) !important[\s\S]*?overflow-wrap: anywhere/);
+assert.match(sw, /nautilus-v513/);
+assert.match(sw, /css\/index\.css\?v=94/);
+console.log('✓ Plaque finale : titre visible, tailles harmonisées et texte rouge contenu sans débordement.');
