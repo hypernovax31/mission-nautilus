@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/palier1.css?v=61">
   <link rel="stylesheet" href="css/palier2.css?v=28">
-  <link rel="stylesheet" href="css/palier4.css?v=6">
+  <link rel="stylesheet" href="css/palier4.css?v=7">
   <script src="anti-zoom.js?v=2"></script>
   <script>try { sessionStorage.setItem('nautilusEcoutille', '1'); } catch (_) {}</script>
   <script>
@@ -142,7 +142,7 @@
       <span>PALIER 4</span>
     </h2>
     <div class="body">
-      <div id="epreuveStatut" class="status-banner info">🧭 <b>Palier 4 en cours :</b> localisez et neutralisez les 4 créatures au radar tactique. 3 tirs dans l’eau = remontée en surface et passage de relais !</div>
+      <div id="epreuveStatut" class="status-banner info">🧭 <b>Palier 4 en cours :</b> localisez et neutralisez les 4 créatures au radar tactique. 5 tirs dans l’eau = remontée en surface du matelot.</div>
       <div id="epreuveHost" class="game-stage"></div>
       <div class="game-footer-actions">
         <a class="puzzle-home" href="index.html?ecoutille=0" id="btnSortieJeu" onclick="try{sessionStorage.setItem('nautilusEcoutille','1');}catch(_){}">🏠 Retour à l'accueil</a>
@@ -162,7 +162,7 @@
 <script>window.EquipageActif.init();</script>
 <script src="erreur-palier.js?v=1"></script>
 <script src="erreur-palier.js?v=1"></script>
-<script src="palier4-bataille.js?v=7"></script>
+<script src="palier4-bataille.js?v=9"></script>
 <script src="victoire-palier.js?v=18"></script>
 <script src="records-palier.js?v=3"></script>
 
@@ -180,7 +180,7 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
    • Dispositions secrètes uniques par équipage.
    • Relais d'équipage : l'avancée de la grille (tirs, touches, épaves) est partagée entre tous
      les membres de l'équipage.
-   • Règle des 3 essais : à 3 tirs dans l'eau, le matelot est éjecté en surface (blocage individuel)
+   • Règle des 5 essais : à 5 tirs dans l'eau, le matelot remonte en surface (blocage individuel) ; toute l'avancée est conservée pour l'équipage
      et laisse sa grille au prochain équipier.
    La victoire débloque le Palier 5 (Rayon Occasion). */
 (function () {
@@ -482,7 +482,7 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
     afficherVueEpreuve();
     t0Partie = Date.now();
     partieEnCours = true;
-    statut('🧭 <b>Traque des Abysses en cours :</b> touchez et neutralisez les 4 léviathans. 3 tirs dans l’eau = remontée en surface du matelot.', 'info');
+    statut('🧭 <b>Traque des Abysses en cours :</b> touchez et neutralisez les 4 léviathans. 5 tirs dans l’eau = remontée en surface du matelot ; toute l’avancée est conservée pour l’équipage.', 'info');
 
     var equipageCode = isTest ? 'TEST' : ident.teamCode;
     var matelotNom = isTest ? 'Matelot Concepteur' : ((ident && !ident.isTest) ? ident.name : 'Matelot');
@@ -543,9 +543,8 @@ const ZONE_RECHERCHE_HINT = "Rayon Gaming, Pop Culture & Jouets";
       { ico: '🧭', html: "<b>Radar tactique 8×8</b> : 64 secteurs océaniques (A1 à H8) balayés par le sonar." },
       { ico: '🎯', html: "<b>4 créatures abyssales</b> à localiser et neutraliser." },
       { ico: '🔥', html: "<b>Torpilles d’assaut</b> : chaque coup au but valide un impact sur le radar." },
-      { ico: '🚨', warn: true, html: "<b>3 tirs dans l’eau = DÉFAITE !</b> Remontée immédiate en surface — un équipier prend le relais." },
-      { ico: '🚪', warn: true, html: "<b>Quitter le duel en cours = abandon</b> : remontée immédiate en surface, même barème que pour les erreurs — un équipier prend le relais." },
-      { ico: '🤝', html: "<b>Relais d’équipe synchronisé</b> : la grille de tir reste intacte pour vos coéquipiers." }
+      { ico: '🚨', warn: true, html: "<b>5 tirs dans l’eau = remontée en surface</b> du matelot." },
+      { ico: '🤝', html: "<b>Progression d’équipage conservée</b> : chaque avancée est enregistrée pour l’équipage et peut être poursuivie par un coéquipier." }
     ],
     cta: '⚓ PRENDRE LES COMMANDES',
     onDepart: function () {

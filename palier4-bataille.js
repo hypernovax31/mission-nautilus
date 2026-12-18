@@ -12,9 +12,9 @@
    • Positionnement déterministe unique par équipage via aleaSeed.
    • Relais d'équipage : l'avancée de la grille (tirs, touches, monstres neutralisés)
      est partagée et persistée entre tous les matelots d'une même équipe.
-   • Règle des 3 erreurs cumulées : chaque tir dans l'eau allume un voyant d'alerte.
-     À 3 tirs manqués, le matelot est éjecté en surface (remontée en surface standard),
-     laissant la grille intacte pour le relais immédiat d'un coéquipier !
+   • Règle des 5 tirs échoués : chaque tir dans l'eau allume un voyant d'alerte.
+     À 5 tirs manqués, le matelot remonte en surface ; toute l'avancée est conservée
+     pour l'équipage afin qu'un coéquipier puisse poursuivre.
    • Effets sensationnels : balayage sonar radar, explosions et pings
      Web Audio synthétisés, secousse de coque et alertes immersives.
    ============================================================= */
@@ -24,7 +24,7 @@
   var COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   var ROWS = [1, 2, 3, 4, 5, 6, 7, 8];
   var TAILLE_GRILLE = 8;
-  var MAX_ECHECS_MATELOT = 3;
+  var MAX_ECHECS_MATELOT = 5;
 
   var DEFS_FLOTTE = [
     { id: 'kraken',   nom: 'Kraken Légendaire',     taille: 4, ico: '🐙', desc: 'Léviathan colossal des abysses' },
@@ -358,11 +358,13 @@
                }).join('')
       + '    </div>'
       + '  </div>'
-      + '      <div class="nautilus-voyants-rack bt-voyants" id="btVoyantsBox" title="3 tirs manqués maximum par matelot">'
+      + '      <div class="nautilus-voyants-rack bt-voyants" id="btVoyantsBox" title="5 tirs manqués maximum par matelot">'
       + '        <span class="nautilus-voyants-lbl bt-voyants-lbl">ERREURS</span>'
       + '        <span class="nautilus-voyant bt-voyant" id="btVoyant1"></span>'
       + '        <span class="nautilus-voyant bt-voyant" id="btVoyant2"></span>'
       + '        <span class="nautilus-voyant bt-voyant" id="btVoyant3"></span>'
+      + '        <span class="nautilus-voyant bt-voyant" id="btVoyant4"></span>'
+      + '        <span class="nautilus-voyant bt-voyant" id="btVoyant5"></span>'
       + '      </div>'
 
       + '  <!-- 4. Journal tactique instantané -->'
@@ -375,11 +377,15 @@
     var voyant1 = host.querySelector('#btVoyant1');
     var voyant2 = host.querySelector('#btVoyant2');
     var voyant3 = host.querySelector('#btVoyant3');
+    var voyant4 = host.querySelector('#btVoyant4');
+    var voyant5 = host.querySelector('#btVoyant5');
 
     function majVoyantsUI() {
       if (voyant1) voyant1.classList.toggle('active', echecsSessionCourante >= 1);
       if (voyant2) voyant2.classList.toggle('active', echecsSessionCourante >= 2);
       if (voyant3) voyant3.classList.toggle('active', echecsSessionCourante >= 3);
+      if (voyant4) voyant4.classList.toggle('active', echecsSessionCourante >= 4);
+      if (voyant5) voyant5.classList.toggle('active', echecsSessionCourante >= 5);
     }
 
     function rafraichirTouteLaGrille() {
@@ -562,7 +568,7 @@
           rafraichirTouteLaGrille();
 
           if (logStatusEl) {
-            logStatusEl.innerHTML = '🚨 <b>ALERTE BRÈCHE DE COQUE : 3 TIRS MANQUÉS !</b> Éjection du matelot. Relais d’équipage requis !';
+            logStatusEl.innerHTML = '🚨 <b>ALERTE BRÈCHE DE COQUE : 5 TIRS MANQUÉS !</b> Remontée du matelot. Toute l’avancée est conservée pour l’équipage.';
             logStatusEl.className = 'bt-log-status is-danger';
           }
 

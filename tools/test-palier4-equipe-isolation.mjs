@@ -21,9 +21,14 @@ assert.match(page, /var equipageCode = isTest \? 'TEST' : ident\.teamCode;/,
   'aucun repli vers nautilusCurrentTeam ou NEMO');
 assert.doesNotMatch(page, /localStorage\.getItem\('nautilusCurrentTeam'\)\s*\|\|\s*'NEMO'/,
   'pas de repli d’équipe périmé');
-assert.match(page, /palier4-bataille\.js\?v=7/);
-assert.match(sw, /nautilus-v507/);
-assert.match(sw, /palier4-bataille\.js\?v=7/);
+assert.match(page, /palier4-bataille\.js\?v=9/);
+assert.match(sw, /nautilus-v509/);
+assert.match(sw, /palier4-bataille\.js\?v=9/);
+assert.match(engine, /var MAX_ECHECS_MATELOT = 5/);
+assert.match(engine, /btVoyant5/);
+assert.match(page, /5 tirs dans l’eau = remontée en surface/);
+assert.match(page, /chaque avancée est enregistrée pour l’équipage/);
+assert.doesNotMatch(page, /Quitter le duel en cours = abandon|Relais d’équipe synchronisé/);
 console.log('✓ Pas de repli silencieux NEMO ; aucune partie ne démarre sans équipe confirmée.');
 console.log('✓ Progression locale et Firestore confinés au code équipe confirmé.');
 const local = new Map([['nautilusP4Partie:NEMO', JSON.stringify({ tirs: ['A1'] })]]);
@@ -57,5 +62,5 @@ assert.equal(writes.length, 1, 'les appels suivants ne réinitialisent plus la p
 await sandbox.window.NautilusBataille.preparerProgressionEquipe('ARONNAX');
 assert.equal(writes.length, 1, 'les autres équipages ne sont jamais purgés');
 console.log('✓ Migration NEMO : purge locale + Firestore unique, marquée, sans toucher aux autres équipages.');
-console.log('✓ Versions palier4-bataille.js?v=6, nautilus-v507.');
+console.log('✓ Versions palier4-bataille.js?v=6, nautilus-v509.');
 console.log('\n=== TOUS LES TESTS PASSENT ===');

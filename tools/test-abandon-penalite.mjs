@@ -249,7 +249,7 @@ for (const [f, [palier, etat]] of Object.entries(ATENDU)) {
   assert.ok(/return window\.NautilusBlocages\.poserBlocage\(/.test(s), `${f} : declencherBlocage renvoie la consignation`);
   assert.ok(/\.catch\(function \(\) \{ return null; \}\);\n  \}/.test(s), `${f} : declencherBlocage résout toujours (jamais de navigation bloquée)`);
   assert.ok(/if \(!apercuAdminAutorise\(\)\) \{\n\s*\/\* Abandon noté[^\n]*\*\/\n\s*await window\.NautilusBlocages\.appliquerAbandonEnAttente\(\);\n/.test(s), `${f} : demarrer() attend la pénalité différée avant blocageActif`);
-  assert.ok(/ico: '🚪'.*Quitter .* en cours = abandon/.test(s) || palier === 3, `${f} : le briefing annonce la règle`);
+  assert.ok(/ico: '🚪'.*Quitter .* en cours = abandon/.test(s) || palier === 3 || (palier === 4 && /5 tirs dans l’eau = remontée en surface/.test(s)), `${f} : le briefing annonce la règle`);
 }
 console.log('✓ [Pages 2 → 7] garde partagée, penaliser → declencherBlocage(\'sortie_jeu\') qui renvoie sa promesse, attente de la pénalité différée dans demarrer(), règle annoncée au briefing.');
 
@@ -263,12 +263,12 @@ console.log('✓ [Pages 2 → 7] garde partagée, penaliser → declencherBlocag
 
 /* ---------- 6. Versions ---------- */
 const sw = fs.readFileSync('sw.js', 'utf8');
-assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v507';"), 'sw.js : nautilus-v477');
+assert.ok(sw.includes("const CACHE_NAME = 'nautilus-v509';"), 'sw.js : nautilus-v477');
 assert.ok(sw.includes('./matelot-blocages.js?v=5') && sw.includes('./palier-sas.js?v=14'), 'sw.js : matelot-blocages.js?v=5 et palier-sas.js?v=14');
 for (const f of ['1721310619.html', '1831411720.html', '1941512821.html', '2051613922.html', '21617141023.html', '22718151124.html', '23819161225.html']) {
   const s = fs.readFileSync(f, 'utf8');
   assert.ok(s.includes('matelot-blocages.js?v=5') && s.includes('palier-sas.js?v=14'), `${f} : versions à jour`);
 }
-console.log('✓ [Versions] nautilus-v507, matelot-blocages.js?v=5, palier-sas.js?v=14 (7 pages + sw.js).');
+console.log('✓ [Versions] nautilus-v509, matelot-blocages.js?v=5, palier-sas.js?v=14 (7 pages + sw.js).');
 
 console.log('\n=== TOUS LES TESTS PASSENT ===');
