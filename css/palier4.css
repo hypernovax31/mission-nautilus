@@ -5,6 +5,61 @@
 
 main { max-width: 900px; margin: 0 auto; }
 
+/* En-tête Palier 4 : deux colonnes équilibrées, deux éléments chacune.
+   Le retour et le palier sont à gauche ; équipage et sonar à droite. */
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 24px;
+  padding: 14px clamp(16px, 4.2vw, 56px);
+}
+.topbar-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+.topbar-back {
+  box-sizing: border-box;
+  width: min(100%, 390px);
+  min-height: 52px;
+  padding: 10px 18px;
+  border-radius: 18px;
+  font-size: clamp(13px, 1.6vw, 17px);
+  line-height: 1.2;
+  text-align: center;
+}
+.topbar-title {
+  text-align: center;
+  font-size: clamp(24px, 3.5vw, 38px);
+}
+.topbar-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: center;
+  font-size: clamp(16px, 2vw, 22px);
+}
+.topbar-sonar-slot { display: flex; justify-content: center; width: 100%; }
+.topbar-sonar-slot .nx-sonar-toggle {
+  max-width: 100%;
+  min-height: 52px;
+  padding: 10px 18px;
+  font-size: clamp(13px, 1.6vw, 17px);
+}
+@media (max-width: 600px) {
+  .topbar { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .topbar-left, .topbar-info { width: 100%; }
+  .topbar-back { width: min(100%, 340px); }
+  .topbar-sonar-slot { justify-content: center; }
+}
+
 .bt-container {
   display: flex;
   flex-direction: column;
