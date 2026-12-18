@@ -54,10 +54,21 @@ main { max-width: 900px; margin: 0 auto; }
   font-size: clamp(13px, 1.6vw, 17px);
 }
 @media (max-width: 600px) {
-  .topbar { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .topbar-left, .topbar-info { width: 100%; }
-  .topbar-back { width: min(100%, 340px); }
-  .topbar-sonar-slot { justify-content: center; }
+  /* Première rangée : les deux boutons. Deuxième rangée : Palier et
+     équipage côte à côte, chacun centré dans sa colonne. */
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 12px 10px;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .topbar-left, .topbar-info { display: contents; }
+  .topbar-back { grid-column: 1; grid-row: 1; width: 100%; min-height: 48px; padding: 8px 10px; }
+  .topbar-sonar-slot { grid-column: 2; grid-row: 1; width: 100%; }
+  .topbar-sonar-slot .nx-sonar-toggle { width: 100%; min-height: 48px; padding: 8px 7px; white-space: normal; }
+  .topbar-title { grid-column: 1; grid-row: 2; justify-self: center; }
+  .topbar-crew { grid-column: 2; grid-row: 2; justify-self: center; text-align: center; }
 }
 
 .bt-container {
